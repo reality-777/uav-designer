@@ -197,36 +197,32 @@ body.inspecting :is(.hud,.hint,.ctrl,#btnUi),body:is(.hide-ui,.cmp-mode,.inspect
       <div class="nt" id="modNavBtns"></div>
       <div class="navFoot"><span class="legend">按板块成组展示 · 点板块一次展开相关模块</span><button id="btnModAll">全部展开</button></div>
     </div>
-    <h2 data-mod="0">① 整机方案预设</h2>
+<h2 data-mod="0">① 整机方案预设</h2>
     <div class="seg" id="presets"></div>
     <div class="legend" id="presetDesc" style="margin-top:8px"></div>
     <div class="legend" id="formHint" style="margin-top:4px"></div>
 
-    <h2 data-mod="1">② 零件参数</h2>
+    <h2 data-mod="1">② 零件选型与重组 <span class="badge" id="partsBadge">原厂配置</span></h2>
+    <div class="legend">换零件 = 换一整组参数：写入对应杆件/电气参数并立即重建机体；<b style="color:var(--fg)">「机架构型」仅换碳板几何</b>，不改变①的机型、轴距与电机数。选中后仍可拖滑块微调。</div>
+    <div id="partGroups" style="margin-top:10px"></div>
+
+    <h2 data-mod="2">③ 零件参数</h2>
     <div id="sliders"></div>
     <div class="alert bad" id="blockHint"></div>
 
-    <h2 data-mod="2">③ 起飞状态 <span id="statusBadge" class="badge">可起飞</span></h2>
+    <h2 data-mod="3">④ 起飞状态 <span id="statusBadge" class="badge">可起飞</span></h2>
     <div class="alert ok" id="flyHint">当前构型推重比 &gt; 1，可以起飞。</div>
     <div class="legend" style="margin-top:8px">飞行由物理驱动：<b style="color:var(--fg)">推重比</b>决定爬升能力，<b style="color:var(--fg)">机动性</b>决定操控响应，<b style="color:var(--fg)">电池</b>决定续航——飞完会真的掉电降落。</div>
     <div class="seg" style="margin-top:8px"><button id="btnDiag">✦ AI 故障诊断</button></div>
     <div id="diagResult"></div>
 
-    <h2 data-mod="3">④ 质量分解</h2>
-    <div class="massbar" id="massBar"></div>
-    <div class="mlist" id="massList"></div>
-
-    <h2 data-mod="4">⑤ 零件选型与重组 <span class="badge" id="partsBadge">原厂配置</span></h2>
-    <div class="legend">换零件 = 换一整组参数：写入对应杆件/电气参数并立即重建机体；<b style="color:var(--fg)">「机架构型」仅换碳板几何</b>，不改变①的机型、轴距与电机数。选中后仍可拖滑块微调。</div>
-    <div id="partGroups" style="margin-top:10px"></div>
-
-    <h2 data-mod="5">⑥ 零件爆炸视图 <span class="badge off" id="explodeBadge">已关闭</span></h2>
+    <h2 data-mod="4">⑤ 零件爆炸视图 <span class="badge off" id="explodeBadge">已关闭</span></h2>
     <div class="explodeRow"><span style="font-size:11px;color:var(--muted)">展开</span>
       <input type="range" id="explodeRange" min="0" max="100" value="0">
       <span class="val" id="explodeVal" style="font-family:var(--mono);font-size:11px;color:var(--accent)">0%</span></div>
     <div class="legend" id="explodeLegend"></div>
 
-    <h2 data-mod="6">⑦ 空间航线演示 <span class="badge" id="routeBadge">待播放</span></h2>
+    <h2 data-mod="5">⑥ 空间航线演示 <span class="badge" id="routeBadge">待播放</span></h2>
     <div class="legend">一键播放预编排的三维航线：起飞 → 前飞 → 爬升转弯 → 盘旋 → 下降 → 返航降落。飞机沿轨迹真实移动，可暂停/继续，也可随时接管手动操控。</div>
     <div class="seg" style="margin-top:8px"><button id="btnRoute">▶ 播放航线</button><button id="btnRouteClear">清除轨迹</button></div>
     <div class="explodeRow"><span style="font-size:11px;color:var(--muted)">进度</span>
@@ -238,7 +234,7 @@ body.inspecting :is(.hud,.hint,.ctrl,#btnUi),body:is(.hide-ui,.cmp-mode,.inspect
     <div class="seg"><button id="btnRouteGen">✦ 按场景生成航线</button><button id="btnRouteDefault">恢复默认航线</button></div>
     <div id="routeSceneNote"></div>
 
-    <h2 data-mod="7">⑧ 自主调控设计 <span class="badge off" id="designBadge">未生成</span></h2>
+    <h2 data-mod="6">⑦ 自主调控设计 <span class="badge off" id="designBadge">未生成</span></h2>
     <div class="legend">用一句话描述需求，系统按意图融合参数、自动修复到可飞，并生成 3D 模型与中文说明（优缺点逐条列出）。线上可开启 AI 增强，本地打开自动使用规则引擎。</div>
     <div class="seg" style="margin-top:6px"><button id="btnAiMode" title="仅线上链接可用；本地打开自动使用规则引擎">AI 增强：关</button><span class="legend" id="aiModeHint" style="align-self:center;margin:0">本地模式 · 无需联网</span></div>
     <textarea id="reqText" rows="2" placeholder="例：轻量化，以飞行拍摄功能为主" style="width:100%;margin:8px 0;padding:8px;border-radius:6px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-family:inherit;font-size:12px;resize:vertical"></textarea>
@@ -253,6 +249,10 @@ body.inspecting :is(.hud,.hint,.ctrl,#btnUi),body:is(.hide-ui,.cmp-mode,.inspect
     </div>
     <div class="seg" style="margin-top:8px"><button id="btnDesign" class="acc">✦ 生成方案并应用</button><button id="btnDesignUndo">撤销回到原参数</button></div>
     <div id="designResult" style="margin-top:10px"></div>
+
+    <h2 data-mod="7">⑧ 质量分解</h2>
+    <div class="massbar" id="massBar"></div>
+    <div class="mlist" id="massList"></div>
 
     <h2 data-mod="8">⑨ 真实机型对照 <span class="badge" id="refBadge">—</span></h2>
     <div class="legend">把当前参数与三类真实无人机的典型量级对照，查看形态归属与关键差异（教学参考值，非官方规格）。</div>
@@ -305,7 +305,7 @@ body.inspecting :is(.hud,.hint,.ctrl,#btnUi),body:is(.hide-ui,.cmp-mode,.inspect
 </div>
 
 <div class="panel" style="margin:0 12px 12px">
-  <h2 style="margin-top:0">⑩ 性能指标（参数 → 表现，实时更新）</h2>
+  <h2 style="margin-top:0">性能指标（参数 → 表现，实时更新）</h2>
   <div class="metrics">
     <div class="metric" id="mTwr"><div class="lab">推重比 T/W</div><div class="val" id="vTwr">–</div><div class="bar"><i id="bTwr"></i></div></div>
     <div class="metric" id="mEnd"><div class="lab">悬停续航</div><div class="val" id="vEnd">–</div><div class="bar"><i id="bEnd"></i></div></div>
@@ -650,7 +650,7 @@ function designFromAIPlan(plan,text){
 const FORM_OF_PRESET={racer:'fpv',camera:'mini',cargo:'heavy'};
 const FRAME_OF_PRESET={racer:'plate',camera:'xframe',cargo:'hex'};
 const FORM_NAME={fpv:'竞速穿越机',mini:'航拍巡航机',heavy:'重载平台'};
-// 外形类别(机型)由 ① 整机方案显式决定, 板型由 ⑤ 机架板型独立选择:
+// 外形类别(机型)由 ① 整机方案显式决定, 板型由 ② 机架板型独立选择:
 // 二者解耦, 换机架板型或拖参数滑块都不会把整机外形悄悄切换到另一机型。
 const state={params:{...DEFAULT},preset:'racer',form:'fpv',frameStyle:'plate',m:null,running:true,explode:0,parts:{},route:{playing:false,t:0,curve:null,line:null,dots:[],dur:26,active:false},autoDesign:null,autoPrev:null};
 const fly={x:0,y:0,z:0,vx:0,vy:0,vz:0,pitch:0,roll:0,yaw:0,tp:0,tr:0,ty:0,thr:0,bat:100,trail:[],dead:false};
@@ -1782,7 +1782,7 @@ function buildPresets(){
     b.className=state.preset===k?'on':'';b.onclick=()=>{stopDemo();applyPreset(k);};$('presets').appendChild(b);
   }
   $('presetDesc').textContent=PRESETS[state.preset]?.desc||'自定义参数：在所选零件基础上微调，未套用任何预设。';
-  $('formHint').innerHTML='当前外形类别：<b style="color:var(--fg)">'+(FORM_NAME[state.form]||'自定义')+'</b> · 由①整机方案决定，改⑤机架板型或拖参数滑块不会切换机型';
+  $('formHint').innerHTML='当前外形类别：<b style="color:var(--fg)">'+(FORM_NAME[state.form]||'自定义')+'</b> · 由①整机方案决定，改②机架板型或拖参数滑块不会切换机型';
 }
 function syncParamUI(){
   for(const [key,cfg] of Object.entries(PARAMS)){
@@ -2872,9 +2872,9 @@ addEventListener('keydown',e=>{
   });
   // 按展示内容划分为 3 大板块：调整区 / 展示区 / 分析区；板块内按汇报动线排列，保留各模块原有编号
   const SECTIONS=[
-    {id:'一',name:'调整区',short:'一 调整区',desc:'①⑤② 整机·选型·参数',mods:[0,4,1]},
-    {id:'二',name:'展示区',short:'二 展示区',desc:'③⑥⑦⑧ 状态·爆炸·航线',mods:[2,5,6,7]},
-    {id:'三',name:'分析区',short:'三 分析区',desc:'④⑨⑩⑪ 质量·对照·校核',mods:[3,8,9,10]}
+    {id:'一',name:'调整区',short:'一 调整区',desc:'①②③ 整机·选型·参数',mods:[0,1,2]},
+    {id:'二',name:'展示区',short:'二 展示区',desc:'④⑤⑥⑦ 状态·爆炸·航线',mods:[3,4,5,6]},
+    {id:'三',name:'分析区',short:'三 分析区',desc:'⑧⑨⑩⑪ 质量·对照·校核',mods:[7,8,9,10]}
   ];
   const frags=mods.map((h,i)=>{
     const f=document.createDocumentFragment();
