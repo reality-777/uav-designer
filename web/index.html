@@ -17,9 +17,22 @@ header h1{font-size:16px;font-weight:600;margin:0;letter-spacing:.3px}
 header .sub{color:var(--muted);font-size:12px}
 header .tag{font-family:var(--mono);font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:3px 8px}
 .layout{display:grid;grid-template-columns:330px 1fr;gap:12px;padding:12px;height:calc(100vh - 55px)}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow-y:auto;padding:14px}
+.panel{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow-y:auto;padding:14px}
+.modNav{position:sticky;top:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;margin:0 0 10px;box-shadow:0 3px 12px rgba(0,0,0,.18)}
+.modNav .nt{display:flex;gap:5px;flex-wrap:wrap}
+.modNav button{font-size:11px;padding:4px 7px;line-height:1.2}
+.modNav .navFoot{display:flex;align-items:center;justify-content:space-between;margin-top:6px;gap:6px}
+.modNav .navFoot button{font-size:10px;padding:2px 7px}
 .panel h2{font-size:13px;margin:0 0 10px;font-weight:600;color:var(--accent);letter-spacing:.4px}
 .panel h2:not(:first-child){margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
+.panel h2:first-of-type{margin-top:4px;border-top:0;padding-top:0}
+.panel h2[data-mod]{cursor:pointer;user-select:none}
+.panel h2[data-mod]:hover{color:var(--fg)}
+.panel h2[data-mod]::after{content:'▾';float:right;font-size:11px;color:var(--muted);font-weight:400}
+.panel h2[data-mod].collapsed::after{content:'▸'}
+.panel h2.collapsed{margin-top:1px;margin-bottom:1px;border-top:0;padding-top:0;padding-bottom:0}
+.panel h2:not(.collapsed){margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.panel h2:first-of-type.collapsed{margin-top:1px}
 .card{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 button{background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px;font-family:inherit;transition:.15s}
@@ -171,36 +184,40 @@ body.inspecting :is(.hud,.hint,.ctrl,#btnUi),body:is(.hide-ui,.cmp-mode,.inspect
 </header>
 <div class="layout">
   <div class="panel">
-    <h2>① 整机方案预设</h2>
+    <div class="modNav" id="modNav">
+      <div class="nt" id="modNavBtns"></div>
+      <div class="navFoot"><span class="legend">按需展开模块 · 点标题或上方编号切换</span><button id="btnModAll">全部展开</button></div>
+    </div>
+    <h2 data-mod="0">① 整机方案预设</h2>
     <div class="seg" id="presets"></div>
     <div class="legend" id="presetDesc" style="margin-top:8px"></div>
     <div class="legend" id="formHint" style="margin-top:4px"></div>
 
-    <h2>② 零件参数</h2>
+    <h2 data-mod="1">② 零件参数</h2>
     <div id="sliders"></div>
     <div class="alert bad" id="blockHint"></div>
 
-    <h2>③ 起飞状态 <span id="statusBadge" class="badge">可起飞</span></h2>
+    <h2 data-mod="2">③ 起飞状态 <span id="statusBadge" class="badge">可起飞</span></h2>
     <div class="alert ok" id="flyHint">当前构型推重比 &gt; 1，可以起飞。</div>
     <div class="legend" style="margin-top:8px">飞行由物理驱动：<b style="color:var(--fg)">推重比</b>决定爬升能力，<b style="color:var(--fg)">机动性</b>决定操控响应，<b style="color:var(--fg)">电池</b>决定续航——飞完会真的掉电降落。</div>
     <div class="seg" style="margin-top:8px"><button id="btnDiag">✦ AI 故障诊断</button></div>
     <div id="diagResult"></div>
 
-    <h2>④ 质量分解</h2>
+    <h2 data-mod="3">④ 质量分解</h2>
     <div class="massbar" id="massBar"></div>
     <div class="mlist" id="massList"></div>
 
-    <h2>⑤ 零件选型与重组 <span class="badge" id="partsBadge">原厂配置</span></h2>
+    <h2 data-mod="4">⑤ 零件选型与重组 <span class="badge" id="partsBadge">原厂配置</span></h2>
     <div class="legend">换零件 = 换一整组参数：写入对应杆件/电气参数并立即重建机体；<b style="color:var(--fg)">「机架构型」仅换碳板几何</b>，不改变①的机型、轴距与电机数。选中后仍可拖滑块微调。</div>
     <div id="partGroups" style="margin-top:10px"></div>
 
-    <h2>⑥ 零件爆炸视图 <span class="badge off" id="explodeBadge">已关闭</span></h2>
+    <h2 data-mod="5">⑥ 零件爆炸视图 <span class="badge off" id="explodeBadge">已关闭</span></h2>
     <div class="explodeRow"><span style="font-size:11px;color:var(--muted)">展开</span>
       <input type="range" id="explodeRange" min="0" max="100" value="0">
       <span class="val" id="explodeVal" style="font-family:var(--mono);font-size:11px;color:var(--accent)">0%</span></div>
     <div class="legend" id="explodeLegend"></div>
 
-    <h2>⑦ 空间航线演示 <span class="badge" id="routeBadge">待播放</span></h2>
+    <h2 data-mod="6">⑦ 空间航线演示 <span class="badge" id="routeBadge">待播放</span></h2>
     <div class="legend">一键播放预编排的三维航线：起飞 → 前飞 → 爬升转弯 → 盘旋 → 下降 → 返航降落。飞机沿轨迹真实移动，可暂停/继续，也可随时接管手动操控。</div>
     <div class="seg" style="margin-top:8px"><button id="btnRoute">▶ 播放航线</button><button id="btnRouteClear">清除轨迹</button></div>
     <div class="explodeRow"><span style="font-size:11px;color:var(--muted)">进度</span>
@@ -212,7 +229,7 @@ body.inspecting :is(.hud,.hint,.ctrl,#btnUi),body:is(.hide-ui,.cmp-mode,.inspect
     <div class="seg"><button id="btnRouteGen">✦ 按场景生成航线</button><button id="btnRouteDefault">恢复默认航线</button></div>
     <div id="routeSceneNote"></div>
 
-    <h2>⑧ 自主调控设计 <span class="badge off" id="designBadge">未生成</span></h2>
+    <h2 data-mod="7">⑧ 自主调控设计 <span class="badge off" id="designBadge">未生成</span></h2>
     <div class="legend">用一句话描述需求，系统按意图融合参数、自动修复到可飞，并生成 3D 模型与中文说明（优缺点逐条列出）。线上可开启 AI 增强，本地打开自动使用规则引擎。</div>
     <div class="seg" style="margin-top:6px"><button id="btnAiMode" title="仅线上链接可用；本地打开自动使用规则引擎">AI 增强：关</button><span class="legend" id="aiModeHint" style="align-self:center;margin:0">本地模式 · 无需联网</span></div>
     <textarea id="reqText" rows="2" placeholder="例：轻量化，以飞行拍摄功能为主" style="width:100%;margin:8px 0;padding:8px;border-radius:6px;border:1px solid var(--line);background:var(--card2);color:var(--fg);font-family:inherit;font-size:12px;resize:vertical"></textarea>
@@ -228,14 +245,14 @@ body.inspecting :is(.hud,.hint,.ctrl,#btnUi),body:is(.hide-ui,.cmp-mode,.inspect
     <div class="seg" style="margin-top:8px"><button id="btnDesign" class="acc">✦ 生成方案并应用</button><button id="btnDesignUndo">撤销回到原参数</button></div>
     <div id="designResult" style="margin-top:10px"></div>
 
-    <h2>⑨ 真实机型对照 <span class="badge" id="refBadge">—</span></h2>
+    <h2 data-mod="8">⑨ 真实机型对照 <span class="badge" id="refBadge">—</span></h2>
     <div class="legend">把当前参数与三类真实无人机的典型量级对照，查看形态归属与关键差异（教学参考值，非官方规格）。</div>
     <div id="refCompare" style="margin-top:8px"></div>
 
-    <h2>⑩ 机械校核</h2>
+    <h2 data-mod="9">⑩ 机械校核</h2>
     <div class="seg"><button id="openCheck" class="acc">公差、干涉与应力分析</button><button id="quickBom">导出 BOM</button></div>
     <div class="legend">核对当前机型的连接尺寸，检查装配，导出含螺纹规格的 CSV 清单。</div>
-    <h2>⑪ 导出</h2>
+    <h2 data-mod="10">⑪ 导出</h2>
     <div class="seg"><button id="exportDoc" class="acc">导出设计说明书</button><button id="exportJson">导出方案 JSON</button><button id="resetView">重置视角</button></div>
   </div>
 
@@ -2832,6 +2849,38 @@ addEventListener('keydown',e=>{
   addEventListener('pointercancel',end);
   handle.addEventListener('dblclick',e=>{if(!e.target.closest('button'))dock();});
   $('btnCtrlDock').onclick=e=>{e.stopPropagation();dock();};
+})();
+
+/* ============ 左侧模块按需展开: 顶部吸顶导航, 点编号/标题单开, 避免长面板溢出 ============ */
+(()=>{
+  const panel=document.querySelector('.panel');
+  const mods=[...panel.querySelectorAll('h2[data-mod]')];
+  const short=['①方案','②参数','③状态','④质量','⑤选型','⑥爆炸','⑦航线','⑧AI设计','⑨对照','⑩校核','⑪导出'];
+  const bodies=mods.map(h=>{
+    const kids=[...panel.children],i=kids.indexOf(h),out=[];
+    for(let j=i+1;j<kids.length&&kids[j].tagName!=='H2';j++)out.push(kids[j]);
+    return out;
+  });
+  const nav=$('modNavBtns'),allBtn=$('btnModAll');
+  const navBtns=mods.map((h,i)=>{
+    const b=document.createElement('button');b.textContent=short[i]||`模块${i+1}`;
+    nav.appendChild(b);return b;
+  });
+  let active=-1,allOpen=false;
+  function syncNav(){
+    navBtns.forEach((b,i)=>b.classList.toggle('on',!allOpen&&i===active));
+    mods.forEach((h,i)=>h.classList.toggle('collapsed',!allOpen&&i!==active));
+    allBtn.textContent=allOpen?'收起为单模块':'全部展开';
+    allBtn.classList.toggle('on',allOpen);
+  }
+  function applyVisibility(){
+    mods.forEach((h,k)=>bodies[k].forEach(el=>el.style.display=(allOpen||k===active)?'':'none'));
+    syncNav();panel.scrollTop=0;
+  }
+  mods.forEach((h,i)=>h.onclick=()=>{active=(active===i)?-1:i;allOpen=false;applyVisibility();});
+  navBtns.forEach((b,i)=>b.onclick=()=>{active=(active===i)?-1:i;allOpen=false;applyVisibility();});
+  allBtn.onclick=()=>{allOpen=!allOpen;active=allOpen?-1:0;applyVisibility();};
+  active=0;applyVisibility();
 })();
 
 restoreCloudAuth();    // 线上登录回调优先处理（本地打开时为空操作）
