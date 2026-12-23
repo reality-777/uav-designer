@@ -171,9 +171,10 @@ body.inspecting :is(.hud,.hint,.ctrl,#btnUi),body:is(.hide-ui,.cmp-mode,.inspect
 </header>
 <div class="layout">
   <div class="panel">
-    <h2>① 方案预设</h2>
+    <h2>① 整机方案预设</h2>
     <div class="seg" id="presets"></div>
     <div class="legend" id="presetDesc" style="margin-top:8px"></div>
+    <div class="legend" id="formHint" style="margin-top:4px"></div>
 
     <h2>② 零件参数</h2>
     <div id="sliders"></div>
@@ -190,7 +191,7 @@ body.inspecting :is(.hud,.hint,.ctrl,#btnUi),body:is(.hide-ui,.cmp-mode,.inspect
     <div class="mlist" id="massList"></div>
 
     <h2>⑤ 零件选型与重组 <span class="badge" id="partsBadge">原厂配置</span></h2>
-    <div class="legend">换零件 = 换一整组参数：选择后写入对应杆件/电气参数并立即重建三维机体。选中后仍可拖滑块微调。</div>
+    <div class="legend">换零件 = 换一整组参数：写入对应杆件/电气参数并立即重建机体；<b style="color:var(--fg)">「机架构型」仅换碳板几何</b>，不改变①的机型、轴距与电机数。选中后仍可拖滑块微调。</div>
     <div id="partGroups" style="margin-top:10px"></div>
 
     <h2>⑥ 零件爆炸视图 <span class="badge off" id="explodeBadge">已关闭</span></h2>
@@ -333,10 +334,10 @@ const PRESETS={
 };
 // 零件货架: 每个选项是一整组参数, 选择即"换件重组", 与 core/parts.py 同构
 const PART_GROUPS={
-  frame:{n:'机架构型',opts:{
-    plate:{n:'平板机架',params:{wheelbase:220,arm_len:110,n_motors:4}},
-    xframe:{n:'X型碳架',params:{wheelbase:350,arm_len:175,n_motors:4}},
-    hex:{n:'六臂平台',params:{wheelbase:700,arm_len:350,n_motors:6}},
+  frame:{n:'机架构型（板型）',geometry:true,opts:{
+    plate:{n:'平板碳板',params:{}},
+    xframe:{n:'X型交叉碳板',params:{}},
+    hex:{n:'六边形碳板',params:{}},
   }},
   motor:{n:'电机型号',opts:{
     std:{n:'标准 2400KV',params:{kv:2400}},
@@ -620,7 +621,12 @@ function designFromAIPlan(plan,text){
 }
 
 /* ============ 状态 ============ */
-const state={params:{...DEFAULT},preset:'racer',m:null,running:true,explode:0,parts:{},route:{playing:false,t:0,curve:null,line:null,dots:[],dur:26,active:false},autoDesign:null,autoPrev:null};
+const FORM_OF_PRESET={racer:'fpv',camera:'mini',cargo:'heavy'};
+const FRAME_OF_PRESET={racer:'plate',camera:'xframe',cargo:'hex'};
+const FORM_NAME={fpv:'竞速穿越机',mini:'航拍巡航机',heavy:'重载平台'};
+// 外形类别(机型)由 ① 整机方案显式决定, 板型由 ⑤ 机架板型独立选择:
+// 二者解耦, 换机架板型或拖参数滑块都不会把整机外形悄悄切换到另一机型。
+const state={params:{...DEFAULT},preset:'racer',form:'fpv',frameStyle:'plate',m:null,running:true,explode:0,parts:{},route:{playing:false,t:0,curve:null,line:null,dots:[],dur:26,active:false},autoDesign:null,autoPrev:null};
 const fly={x:0,y:0,z:0,vx:0,vy:0,vz:0,pitch:0,roll:0,yaw:0,tp:0,tr:0,ty:0,thr:0,bat:100,trail:[],dead:false};
 const keys={},btnHeld={},btnPointers={},axisKeys=new Set();
 let axisTest=null;
@@ -768,11 +774,13 @@ function aeroShell(L,W,H,mat,x,y,z,parent){
   g.rotateX(-Math.PI/2);g.translate(0,-dep/2,0);
   const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;
 }
-// 按参数推断真实机型形态: 六轴/大轴距=重载吊运机, 小轴距高KV空载=FPV穿越机, 其余=折叠航拍机
-function formOf(p){
-  if(p.n_motors===6||p.wheelbase>=500)return 'heavy';
-  if(p.wheelbase<=260&&p.kv>=2100&&p.payload<=50)return 'fpv';
-  return 'mini';
+// 机型外形为显式状态(由 ① 整机方案决定), 不再由轴距/KV/载荷隐式反推:
+// 这样在竞速穿越机下换机架板型或调参数时, 外形类别保持不变。
+function formOf(p){return state.form||FORM_OF_PRESET[state.preset]||'fpv';}
+function defaultFrameStyle(p){
+  if(p.n_motors===6||p.wheelbase>=500)return 'hex';
+  if(p.wheelbase>=300)return 'xframe';
+  return 'plate';
 }
 // 规格字段依次为螺距、外大径上限、6g 外中径下/上限、6H 内中径下/上限、
 // 普通通孔、垫圈内径/外径/厚度、头径，单位 mm。
@@ -1361,18 +1369,26 @@ function buildDroneInto(p,parts,target,opts={}){
   }
   mark(shellG,'shell',[0,1,0],.8);
 
-  // ② 机架底板: 尺寸收在电机内侧(coreR=R*0.72), 保留平板/X型/六边形结构差异
-  const frameG=groupAt(0,-.6,0,target), coreR=R*.72;
+  // ② 机架板型: 外轮廓与机臂根部对齐, 平板/X型交叉/六边形三种结构一眼可辨, 且仍收在电机内侧
+  const frameG=groupAt(0,-.6,0,target);
+  const armLen=p.n_motors===4?arm:R*1.05;
+  const rootR=armLen*(form==='heavy'?.745:form==='mini'?.555:.45)*1.08;
   if(frame==='hex'){
-    cyl(coreR,1.6,matFrame,0,0,0,frameG,6);
-    rbox(coreR*.8,1.2,coreR*.8,.3,matFrame2,0,.8,0,frameG);
+    const plate=cyl(rootR,1.6,matFrame,0,0,0,frameG,6);
+    plate.rotation.y=Math.PI/6;                       // 六边形顶点对齐六臂方向
+    rbox(rootR*.95,1.2,rootR*.95,.3,matFrame2,0,.8,0,frameG);
+    for(let k=0;k<6;k++){
+      const rib=rbox(rootR*.92,1.2,1.8,.35,matFrame2,0,0,0,frameG);
+      rib.rotation.y=-Math.PI*2*(k+.5)/6;
+    }
   }else if(frame==='xframe'){
     for(const rot of [Math.PI/4,-Math.PI/4]){
-      const beam=rbox(coreR*2,1.4,2.4,.5,matFrame,0,0,0,frameG);beam.rotation.y=rot;
+      const beam=rbox(rootR*2.05,1.4,2.8,.5,matFrame,0,0,0,frameG);beam.rotation.y=rot;
     }
-    rbox(coreR*.9,1.2,coreR*.9,.35,matFrame2,0,.8,0,frameG);
+    rbox(rootR*1.05,1.2,rootR*1.05,.35,matFrame2,0,.8,0,frameG);
   }else{
-    rbox(coreR*1.5,1.6,coreR*1.1,.5,matFrame,0,0,0,frameG);
+    rbox(rootR*1.75,1.6,rootR*1.35,.5,matFrame,0,0,0,frameG);
+    for(const s of [-1,1])box(rootR*.16,1.7,rootR*1.35,matFrame2,s*rootR*.72,0,0,frameG);
   }
   mark(frameG,'frame',[0,-1,0],.6);
 
@@ -1679,6 +1695,7 @@ function sameNum(a,b){return typeof a==='number'?Math.abs(a-b)<1e-6:a===b;}
 function inferParts(){
   const out={};
   for(const [g,cfg] of Object.entries(PART_GROUPS)){
+    if(cfg.geometry){out[g]=state.frameStyle||defaultFrameStyle(state.params);continue;}
     out[g]=Object.keys(cfg.opts).find(k=>Object.entries(cfg.opts[k].params)
       .every(([key,val])=>sameNum(state.params[key],val)))||null;
   }
@@ -1697,11 +1714,18 @@ function syncPartsUI(){
   badge.className='badge'+(all?'':' off');
 }
 function applyVariant(g,k){
-  Object.assign(state.params,PART_GROUPS[g].opts[k].params);
+  const cfg=PART_GROUPS[g];
+  if(cfg.geometry){
+    // 纯几何板型: 只改碳板结构, 不改轴距/电机数/电量参数, 也不切换①的整机方案与机型
+    state.frameStyle=k;
+    buildPresets();syncPartsUI();recompute();
+    return;
+  }
+  Object.assign(state.params,cfg.opts[k].params);
   state.preset='custom';
-  for(const [key,cfg] of Object.entries(PARAMS)){
+  for(const [key,pcfg] of Object.entries(PARAMS)){
     $('s_'+key).value=state.params[key];
-    $('v_'+key).textContent=`${state.params[key]} ${cfg.u}`;
+    $('v_'+key).textContent=`${state.params[key]} ${pcfg.u}`;
   }
   buildPresets();syncPartsUI();recompute();
 }
@@ -1732,6 +1756,7 @@ function buildPresets(){
     b.className=state.preset===k?'on':'';b.onclick=()=>{stopDemo();applyPreset(k);};$('presets').appendChild(b);
   }
   $('presetDesc').textContent=PRESETS[state.preset]?.desc||'自定义参数：在所选零件基础上微调，未套用任何预设。';
+  $('formHint').innerHTML='当前外形类别：<b style="color:var(--fg)">'+(FORM_NAME[state.form]||'自定义')+'</b> · 由①整机方案决定，改⑤机架板型或拖参数滑块不会切换机型';
 }
 function syncParamUI(){
   for(const [key,cfg] of Object.entries(PARAMS)){
@@ -1762,7 +1787,9 @@ function buildSliders(){
   }
 }
 function applyPreset(k){
-  state.preset=k;state.params={...PRESETS[k].params};
+  state.preset=k;state.form=FORM_OF_PRESET[k]||'fpv';
+  state.frameStyle=FRAME_OF_PRESET[k]||defaultFrameStyle(PRESETS[k].params);
+  state.params={...PRESETS[k].params};
   syncParamUI();buildPresets();syncPartsUI();recompute();
 }
 
@@ -2050,6 +2077,7 @@ function stepDemo(dt){
 function inferPartsOf(params){
   const out={};
   for(const [g,cfg] of Object.entries(PART_GROUPS)){
+    if(cfg.geometry){out[g]=defaultFrameStyle(params);continue;}
     out[g]=Object.keys(cfg.opts).find(k=>Object.entries(cfg.opts[k].params)
       .every(([key,val])=>sameNum(params[key],val)))||null;
   }
@@ -2353,7 +2381,7 @@ function renderDesignResult(r){
 function applyDesignResult(r){
   if(compare.active)exitCompare();
   stopDemo();stopRoute();
-  if(!state.autoPrev)state.autoPrev={params:{...state.params},preset:state.preset};
+  if(!state.autoPrev)state.autoPrev={params:{...state.params},preset:state.preset,form:state.form,frameStyle:state.frameStyle};
   state.autoDesign=r;
   state.params=repairP(r.params);
   state.preset='custom';
@@ -2389,6 +2417,8 @@ async function applyDesignAI(text){
 function undoDesign(){
   if(!state.autoPrev)return;
   state.params={...state.autoPrev.params};state.preset=state.autoPrev.preset||'racer';
+  state.form=state.autoPrev.form||FORM_OF_PRESET[state.preset]||'fpv';
+  state.frameStyle=state.autoPrev.frameStyle||FRAME_OF_PRESET[state.preset]||'plate';
   state.autoPrev=null;state.autoDesign=null;
   syncParamUI();buildPresets();syncPartsUI();recompute();resetFlight();fitView();
   $('designResult').innerHTML='';$('designBadge').textContent='未生成';$('designBadge').className='badge off';
@@ -2680,7 +2710,7 @@ $('exportJson').onclick=()=>{
   const data={
     schema:'uav-parameter-studio/design',version:'1.0',exportedAt:new Date().toISOString(),
     note:'教学级概念设计估算，非 CFD/台架实测；参数与指标均带单位，可直接复核。',
-    preset:state.preset,units:UNITS,params:{...state.params},
+    preset:state.preset,form:state.form,frameStyle:state.frameStyle,units:UNITS,params:{...state.params},
     parts:{...state.parts},
     autoDesign:state.autoDesign?{title:state.autoDesign.title,goals:state.autoDesign.goals,
       summary:state.autoDesign.summary,tactics:state.autoDesign.tactics,

@@ -106,6 +106,14 @@ class TestPartRecombination(unittest.TestCase):
         heavy = apply_variant(DEFAULT_PARAMS, "prop", "quad")
         self.assertGreater(solve(heavy)["t_max"], solve(light)["t_max"])
 
+    def test_frame_style_is_pure_geometry(self):
+        """机架构型只换碳板几何，不改轴距/电机数，也不改变气动指标。"""
+        p = apply_variant(DEFAULT_PARAMS, "frame", "hex")
+        self.assertEqual(p, DEFAULT_PARAMS)
+        self.assertEqual(infer_parts(p, "hex")["frame"], "hex")
+        self.assertEqual(infer_parts(p)["frame"], "plate")
+        self.assertEqual(solve(p)["t_max"], solve(DEFAULT_PARAMS)["t_max"])
+
 
 class TestDesigner(unittest.TestCase):
 

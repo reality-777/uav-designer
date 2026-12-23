@@ -1,17 +1,19 @@
 """零件货架与重组：每个选项是一整组参数，选中即写入参数并重建机体。
 
-与 web/index.html 的 PART_GROUPS 逐键同构，保证前后端对"换零件"的理解一致。
+其中 geometry=True 的组（机架构型）只改变三维碳板几何，不写入任何气动/结构参数，
+也不切换整机外形类别，与 web/index.html 的 PART_GROUPS 逐键同构。
 """
 
 from .config import PARAMS
 
 PART_GROUPS = {
     "frame": {
-        "name": "机架构型",
+        "name": "机架构型（板型）",
+        "geometry": True,
         "opts": {
-            "plate": {"name": "平板机架", "params": {"wheelbase": 220, "arm_len": 110, "n_motors": 4}},
-            "xframe": {"name": "X型碳架", "params": {"wheelbase": 350, "arm_len": 175, "n_motors": 4}},
-            "hex": {"name": "六臂平台", "params": {"wheelbase": 700, "arm_len": 350, "n_motors": 6}},
+            "plate": {"name": "平板碳板", "params": {}},
+            "xframe": {"name": "X型交叉碳板", "params": {}},
+            "hex": {"name": "六边形碳板", "params": {}},
         },
     },
     "motor": {
@@ -50,22 +52,42 @@ PART_GROUPS = {
 }
 
 
+def default_frame_style(params):
+    """按当前参数给出默认碳板板型（与前端 defaultFrameStyle 同构）。"""
+    if params.get("n_motors") == 6 or params.get("wheelbase", 0) >= 500:
+        return "hex"
+    if params.get("wheelbase", 0) >= 300:
+        return "xframe"
+    return "plate"
+
+
 def apply_variant(params, group, key):
-    """换零件：返回写入该零件参数后的新参数字典（不修改入参）。"""
+    """换零件：返回写入该零件参数后的新参数字典（不修改入参）。
+
+    纯几何组（如机架构型）不写入参数，只改变三维碳板形态。
+    """
     if group not in PART_GROUPS:
         raise KeyError(f"未知零件组: {group}")
-    opts = PART_GROUPS[group]["opts"]
+    cfg = PART_GROUPS[group]
+    opts = cfg["opts"]
     if key not in opts:
         raise KeyError(f"未知零件型号: {group}/{key}")
     out = dict(params)
-    out.update(opts[key]["params"])
+    if not cfg.get("geometry"):
+        out.update(opts[key]["params"])
     return out
 
 
-def infer_parts(params):
-    """由当前参数反推各零件型号；对不上的组返回 None（即自定义重组）。"""
+def infer_parts(params, frame_style=None):
+    """由当前参数反推各零件型号；对不上的组返回 None（即自定义重组）。
+
+    frame_style 显式指定时优先，否则按参数给出默认板型。
+    """
     out = {}
     for group, cfg in PART_GROUPS.items():
+        if cfg.get("geometry"):
+            out[group] = frame_style or default_frame_style(params)
+            continue
         out[group] = next(
             (
                 key
