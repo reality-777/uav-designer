@@ -20,9 +20,17 @@ header .tag{font-family:var(--mono);font-size:11px;color:var(--accent);border:1p
 .panel{position:relative;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow-y:auto;padding:14px}
 .modNav{position:sticky;top:0;z-index:5;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;margin:0 0 10px;box-shadow:0 3px 12px rgba(0,0,0,.18)}
 .modNav .nt{display:flex;gap:5px;flex-wrap:wrap}
-.modNav button{font-size:11px;padding:4px 7px;line-height:1.2}
+.modNav button{font-size:10px;padding:5px 3px;line-height:1.2;flex:1 1 0;white-space:nowrap}
 .modNav .navFoot{display:flex;align-items:center;justify-content:space-between;margin-top:6px;gap:6px}
-.modNav .navFoot button{font-size:10px;padding:2px 7px}
+.modNav .navFoot button{font-size:10px;padding:2px 7px;flex:0 0 auto}
+.secHead{display:flex;align-items:center;gap:6px;cursor:pointer;user-select:none;background:var(--card2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:8px;padding:7px 9px;margin:11px 0 4px}
+.secHead:first-of-type{margin-top:2px}
+.secHead:hover{border-color:var(--accent)}
+.secHead .sid{font-family:var(--mono);font-size:11px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 5px;line-height:1.3}
+.secHead .sn{font-size:13px;font-weight:600;color:var(--fg);white-space:nowrap}
+.secHead .sd{font-size:10px;color:var(--muted);margin-left:auto;text-align:right;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.secHead::after{content:'▾';font-size:11px;color:var(--muted)}
+.secHead.open::after{content:'▴'}
 .panel h2{font-size:13px;margin:0 0 10px;font-weight:600;color:var(--accent);letter-spacing:.4px}
 .panel h2:not(:first-child){margin-top:20px;border-top:1px solid var(--line);padding-top:14px}
 .panel h2:first-of-type{margin-top:4px;border-top:0;padding-top:0}
@@ -33,6 +41,7 @@ header .tag{font-family:var(--mono);font-size:11px;color:var(--accent);border:1p
 .panel h2.collapsed{margin-top:1px;margin-bottom:1px;border-top:0;padding-top:0;padding-bottom:0}
 .panel h2:not(.collapsed){margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .panel h2:first-of-type.collapsed{margin-top:1px}
+.secHead + h2:not(.collapsed){margin-top:6px;border-top:0;padding-top:0}
 .card{background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:10px}
 .seg{display:flex;gap:6px;flex-wrap:wrap}
 button{background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px;font-family:inherit;transition:.15s}
@@ -186,7 +195,7 @@ body.inspecting :is(.hud,.hint,.ctrl,#btnUi),body:is(.hide-ui,.cmp-mode,.inspect
   <div class="panel">
     <div class="modNav" id="modNav">
       <div class="nt" id="modNavBtns"></div>
-      <div class="navFoot"><span class="legend">按需展开模块 · 点标题或上方编号切换</span><button id="btnModAll">全部展开</button></div>
+      <div class="navFoot"><span class="legend">按板块成组展示 · 点板块一次展开相关模块</span><button id="btnModAll">全部展开</button></div>
     </div>
     <h2 data-mod="0">① 整机方案预设</h2>
     <div class="seg" id="presets"></div>
@@ -2855,32 +2864,71 @@ addEventListener('keydown',e=>{
 (()=>{
   const panel=document.querySelector('.panel');
   const mods=[...panel.querySelectorAll('h2[data-mod]')];
-  const short=['①方案','②参数','③状态','④质量','⑤选型','⑥爆炸','⑦航线','⑧AI设计','⑨对照','⑩校核','⑪导出'];
+  const kids=[...panel.children];
   const bodies=mods.map(h=>{
-    const kids=[...panel.children],i=kids.indexOf(h),out=[];
+    const i=kids.indexOf(h),out=[];
     for(let j=i+1;j<kids.length&&kids[j].tagName!=='H2';j++)out.push(kids[j]);
     return out;
   });
-  const nav=$('modNavBtns'),allBtn=$('btnModAll');
-  const navBtns=mods.map((h,i)=>{
-    const b=document.createElement('button');b.textContent=short[i]||`模块${i+1}`;
-    nav.appendChild(b);return b;
+  // 按展示内容划分为 4 个板块；板块内按汇报动线排列，保留各模块原有编号
+  const SECTIONS=[
+    {id:'A',name:'方案与构型',short:'A方案构型',desc:'①⑤② 定机型·换件·调参',mods:[0,4,1]},
+    {id:'B',name:'性能与校核',short:'B性能校核',desc:'③④⑨⑩ 性能·对照·干涉',mods:[2,3,8,9]},
+    {id:'C',name:'拆解与演示',short:'C拆解演示',desc:'⑥⑦ 爆炸·航线',mods:[5,6]},
+    {id:'D',name:'AI 与交付',short:'D AI交付',desc:'⑧⑪ AI设计·导出',mods:[7,10]}
+  ];
+  const frags=mods.map((h,i)=>{
+    const f=document.createDocumentFragment();
+    f.appendChild(h);bodies[i].forEach(el=>f.appendChild(el));
+    return f;
   });
-  let active=-1,allOpen=false;
-  function syncNav(){
-    navBtns.forEach((b,i)=>b.classList.toggle('on',!allOpen&&i===active));
-    mods.forEach((h,i)=>h.classList.toggle('collapsed',!allOpen&&i!==active));
-    allBtn.textContent=allOpen?'收起为单模块':'全部展开';
+  const nav=$('modNavBtns'),allBtn=$('btnModAll'),secHeads=[],secBtns=[];
+  SECTIONS.forEach(sec=>{
+    const head=document.createElement('div');head.className='secHead';
+    const sid=document.createElement('span');sid.className='sid';sid.textContent=sec.id;
+    const sn=document.createElement('span');sn.className='sn';sn.textContent=sec.name;
+    const sd=document.createElement('span');sd.className='sd';sd.textContent=sec.desc;
+    head.append(sid,sn,sd);panel.appendChild(head);secHeads.push(head);
+    sec.mods.forEach(mi=>panel.appendChild(frags[mi]));
+    const b=document.createElement('button');b.textContent=sec.short;
+    nav.appendChild(b);secBtns.push(b);
+  });
+  const secOf=mi=>SECTIONS.findIndex(s=>s.mods.includes(mi));
+  let activeSec=0,focusMod=0,allOpen=false;
+  function render(){
+    secHeads.forEach((h,i)=>h.classList.toggle('open',!allOpen&&i===activeSec));
+    secBtns.forEach((b,i)=>b.classList.toggle('on',!allOpen&&i===activeSec));
+    allBtn.textContent=allOpen?'收起为板块':'全部展开';
     allBtn.classList.toggle('on',allOpen);
+    mods.forEach((h,mi)=>{
+      const si=secOf(mi);
+      const secVis=allOpen||si===activeSec;
+      const bodyOpen=allOpen||(si===activeSec&&(focusMod===-1||focusMod===mi));
+      h.style.display=secVis?'':'none';
+      h.classList.toggle('collapsed',!bodyOpen);
+      bodies[mi].forEach(el=>el.style.display=bodyOpen?'':'none');
+    });
+    panel.scrollTop=0;
   }
-  function applyVisibility(){
-    mods.forEach((h,k)=>bodies[k].forEach(el=>el.style.display=(allOpen||k===active)?'':'none'));
-    syncNav();panel.scrollTop=0;
+  function openSection(si){
+    if(allOpen||activeSec!==si||focusMod!==-1){activeSec=si;focusMod=-1;allOpen=false;}
+    else{activeSec=-1;focusMod=-1;}
+    render();
   }
-  mods.forEach((h,i)=>h.onclick=()=>{active=(active===i)?-1:i;allOpen=false;applyVisibility();});
-  navBtns.forEach((b,i)=>b.onclick=()=>{active=(active===i)?-1:i;allOpen=false;applyVisibility();});
-  allBtn.onclick=()=>{allOpen=!allOpen;active=allOpen?-1:0;applyVisibility();};
-  active=0;applyVisibility();
+  secHeads.forEach((h,i)=>h.onclick=()=>openSection(i));
+  secBtns.forEach((b,i)=>b.onclick=()=>openSection(i));
+  mods.forEach((h,mi)=>h.onclick=()=>{
+    const si=secOf(mi);
+    if(!allOpen&&activeSec===si&&focusMod===mi)focusMod=-1;
+    else{activeSec=si;focusMod=mi;allOpen=false;}
+    render();
+  });
+  allBtn.onclick=()=>{
+    allOpen=!allOpen;
+    activeSec=allOpen?-1:0;focusMod=allOpen?-1:0;
+    render();
+  };
+  render();
 })();
 
 restoreCloudAuth();    // 线上登录回调优先处理（本地打开时为空操作）
