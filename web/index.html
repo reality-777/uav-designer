@@ -2870,12 +2870,11 @@ addEventListener('keydown',e=>{
     for(let j=i+1;j<kids.length&&kids[j].tagName!=='H2';j++)out.push(kids[j]);
     return out;
   });
-  // 按展示内容划分为 4 个板块；板块内按汇报动线排列，保留各模块原有编号
+  // 按展示内容划分为 3 大板块：调整区 / 展示区 / 分析区；板块内按汇报动线排列，保留各模块原有编号
   const SECTIONS=[
-    {id:'A',name:'方案与构型',short:'A方案构型',desc:'①⑤② 定机型·换件·调参',mods:[0,4,1]},
-    {id:'B',name:'性能与校核',short:'B性能校核',desc:'③④⑨⑩ 性能·对照·干涉',mods:[2,3,8,9]},
-    {id:'C',name:'拆解与演示',short:'C拆解演示',desc:'⑥⑦ 爆炸·航线',mods:[5,6]},
-    {id:'D',name:'AI 与交付',short:'D AI交付',desc:'⑧⑪ AI设计·导出',mods:[7,10]}
+    {id:'一',name:'调整区',short:'一 调整区',desc:'①⑤② 整机·选型·参数',mods:[0,4,1]},
+    {id:'二',name:'展示区',short:'二 展示区',desc:'③⑥⑦⑧ 状态·爆炸·航线',mods:[2,5,6,7]},
+    {id:'三',name:'分析区',short:'三 分析区',desc:'④⑨⑩⑪ 质量·对照·校核',mods:[3,8,9,10]}
   ];
   const frags=mods.map((h,i)=>{
     const f=document.createDocumentFragment();
