@@ -134,6 +134,32 @@ body.cmp-mode .ctrl,body.cmp-mode .hud,body.cmp-mode .hint,body.cmp-mode #btnUi{
 #designResult .dsTable{width:100%;border-collapse:collapse;margin-top:6px;font-size:10px}
 #designResult .dsTable td,#designResult .dsTable th{border-bottom:1px solid var(--line);padding:3px 4px;text-align:left;color:var(--muted)}
 #designResult .dsTable td:last-child{font-family:var(--mono);color:var(--fg)}
+#engDialog{color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:14px;width:min(1000px,94vw);max-height:90vh;padding:0;line-height:1.6}
+#engDialog::backdrop{background:#07172da8}
+.checkTop{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:15px 20px;z-index:1}
+.checkTop strong{font-size:17px;margin-right:auto}
+.checkBody{padding:0 20px 22px}
+#engDialog h3{color:var(--accent);margin:24px 0 8px;font-size:15px}
+#engDialog p{font-size:12px;color:var(--muted)}
+#engDialog #checkSummary{border-left:3px solid var(--accent);padding:8px 12px;background:var(--card2);color:var(--fg)}
+#engDialog summary{cursor:pointer;font-weight:600}
+#mateInputs,#checkInputs{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));margin:10px 0}
+#mateInputs label,#checkInputs label{font-size:12px;color:var(--muted)}
+#mateInputs select,#mateInputs input,#checkInputs input{display:block;border:1px solid var(--line);border-radius:5px;padding:7px;width:100%;background:var(--card2);color:var(--fg)}
+.checkTable{max-height:335px;overflow:auto;margin:10px 0 16px;border:1px solid var(--line);border-radius:7px}
+.checkTable table{border-collapse:collapse;width:100%;text-align:left;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.checkTable th,.checkTable td{padding:7px 10px;border-bottom:1px solid var(--line)}
+.checkTable th{background:var(--card2);position:sticky;top:0}
+.checkTable tr:hover{background:var(--card2)}
+#engDialog button:disabled{opacity:.5}
+#detailOpen,#stageCheck{position:absolute;right:10px;bottom:48px;z-index:4;font-size:12px;padding:6px 10px}
+#stageCheck{bottom:84px}
+#detailBar{display:none;position:absolute;bottom:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:95%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;text-align:center;box-shadow:0 5px 18px #081c3820}
+#detailBar .seg{justify-content:center;flex-wrap:wrap;gap:5px}
+#detailBar button{font-size:12px;padding:6px 10px;white-space:nowrap;flex:none}
+#detailText{font-size:12px;margin:0 0 8px;color:var(--fg)}
+body.inspecting #detailBar{display:block}
+body.inspecting :is(.hud,.hint,.ctrl,#btnUi),body:is(.hide-ui,.cmp-mode,.inspecting) :is(#stageCheck,#detailOpen){display:none}
 </style>
 </head>
 <body>
@@ -205,7 +231,10 @@ body.cmp-mode .ctrl,body.cmp-mode .hud,body.cmp-mode .hint,body.cmp-mode #btnUi{
     <div class="legend">把当前参数与三类真实无人机的典型量级对照，查看形态归属与关键差异（教学参考值，非官方规格）。</div>
     <div id="refCompare" style="margin-top:8px"></div>
 
-    <h2>⑩ 导出</h2>
+    <h2>⑩ 机械校核</h2>
+    <div class="seg"><button id="openCheck" class="acc">公差、干涉与应力分析</button><button id="quickBom">导出 BOM</button></div>
+    <div class="legend">核对当前机型的连接尺寸，检查装配，导出含螺纹规格的 CSV 清单。</div>
+    <h2>⑪ 导出</h2>
     <div class="seg"><button id="exportDoc" class="acc">导出设计说明书</button><button id="exportJson">导出方案 JSON</button><button id="resetView">重置视角</button></div>
   </div>
 
@@ -224,7 +253,7 @@ body.cmp-mode .ctrl,body.cmp-mode .hud,body.cmp-mode .hint,body.cmp-mode #btnUi{
     <div class="hint">拖机体=移动位置 · 拖空白=转视角 · 滚轮缩放 · <span class="kbd">WASD</span> 前后左右 · <span class="kbd">Q/E</span> 偏航 · <span class="kbd">空格/Shift</span> 升降 · 任意组合同时按</div>
     <div class="demoCap" id="demoCap"><span class="n" id="demoN">1/6</span><span class="txt" id="demoTxt">准备演示…</span></div>
     <div class="ctrl" id="ctrlPad">
-      <div class="ctrlHead" id="ctrlHandle" title="按住此处拖动面板；双击归位"><span class="grip">⠿</span><span>飞行操控 · 可拖动</span><button id="btnCtrlDock" title="回到默认位置">归位</button></div>
+      <div class="ctrlHead" id="ctrlHandle" title="按住此处拖动面板；双击归位"><span class="grip">⠿</span><span>飞行操控 · 机头</span><svg id="noseDir" width="19" height="19" viewBox="0 0 24 24" style="color:var(--accent)" aria-label="机头朝向"><path fill="currentColor" d="M12 1 21 22 12 17 3 22Z"/></svg><button id="btnCtrlDock" title="回到默认位置">归位</button></div>
       <div class="r"><button id="btnF">↑前</button></div>
       <div class="r"><button id="btnL">←左</button><button id="btnB">↓后</button><button id="btnR">右→</button></div>
       <div class="r lift"><button id="btnUp">上升</button><button id="btnDown">下降</button><button id="btnYL">↺偏航</button><button id="btnYR">↻偏航</button></div>
@@ -232,8 +261,14 @@ body.cmp-mode .ctrl,body.cmp-mode .hud,body.cmp-mode .hint,body.cmp-mode #btnUi{
       <div class="r"><button id="btnRouteStage" class="wide demo">▶ 航线演示</button><button id="btnAxis" class="wide demo">轴组合测试</button></div>
       <div class="r"><button id="btnDemo" class="wide acc">▶ 一键演示（自动讲解全流程）</button></div>
       <div class="r"><button id="btnCompare" class="wide acc">⚖ 方案对比：竞速 vs 重载</button></div>
-      <div class="caption">按住持续操控 · 前后/左右/升降/偏航可任意组合同时按</div>
+      <div class="caption">以机头为前 · 左右按机身方向 · 可组合操控</div>
     </div>
+    <button id="stageCheck">机械校核</button><button id="detailOpen" class="acc">装配特写</button>
+    <div id="detailBar"><div id="detailText"></div><div class="seg">
+      <button data-focus="motor">电机与桨毂</button><button data-focus="mount">电机座</button><button data-focus="arm">臂根</button>
+      <button data-focus="leg">起落架</button><button data-focus="battery">电池</button><button id="detailLoad" data-focus="load">挂载</button>
+      <button id="detailSplit" class="acc">展开</button><button id="detailClose">返回整机</button>
+    </div></div>
     <button id="btnUi" title="隐藏/显示悬浮面板，完整查看机体（快捷键 H）">隐藏面板</button>
     <div class="cmpBoard" id="cmpBoard">
       <div class="cmpHead"><span class="t">方案对比 <i>· 左：竞速穿越机　右：重载平台 · 拖拽旋转 / 滚轮缩放查看</i></span><button id="btnCmpExit">✕ 退出对比</button></div>
@@ -256,6 +291,21 @@ body.cmp-mode .ctrl,body.cmp-mode .hud,body.cmp-mode .hint,body.cmp-mode #btnUi{
   <div class="legend" style="margin-top:4px;opacity:.85">权重：推重比 35% · 续航 25% · 稳定 20% · 机动 20%（启发式，非优化目标）</div>
 </div>
 
+<dialog id="engDialog" aria-labelledby="checkTitle">
+  <div class="checkTop"><strong id="checkTitle">机械校核与装配清单</strong><button id="runScan" class="acc">全机干涉扫描</button><button id="saveMesh" disabled>导出候选 CSV</button><button id="saveBom">导出 BOM</button><button id="closeCheck">关闭</button></div>
+  <div class="checkBody"><p id="checkSummary"></p>
+  <details open><summary>工艺与载荷假设 · 可调整</summary><form id="checkInputs"></form></details>
+  <details><summary>来料试配 · 核对现有螺钉与内螺纹</summary>
+    <p>选择连接位置后输入来料尺寸，按上述公差单独试算。下方整机校核与 BOM 保留设计选型。</p>
+    <form id="mateInputs">
+      <label>连接位置<select id="jointChoice"></select></label>
+      <label>内螺纹公称直径 mm<input required type="number" min=".1" step="any" id="testD"></label>
+      <label>内螺纹螺距 mm<input required type="number" min=".01" step="any" id="testP"></label>
+      <label>螺母厚或有效牙深 mm<input required type="number" min=".01" step="any" id="testDepth"></label>
+      <label>头下长或轴端外伸 mm<input required type="number" min=".01" step="any" id="testLen"></label>
+    </form><p id="mateResult" aria-live="polite"></p></details>
+  <div id="checkOut"></div></div>
+</dialog>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -337,7 +387,7 @@ const THEMES={
 };
 let THEME='light';
 const PART_COLORS={...THEMES.light.part};
-const PART_NAMES={shell:'机身壳',frame:'机架',battery:'电池',electronics:'飞控/IMU',motor:'电机',bearing:'轴承',screw:'螺丝',esc:'电调',prop:'螺旋桨',landing:'起落架',payload:'任务载荷',wire:'相线',rigging:'吊索具',damper:'减震球',gimbal:'云台相机'};
+const PART_NAMES={shell:'机身壳',frame:'机架',battery:'电池',electronics:'飞控/IMU',motor:'电机',bearing:'轴承',screw:'螺钉与垫圈',esc:'电调',prop:'螺旋桨',landing:'起落架',payload:'任务载荷',wire:'相线',rigging:'吊索具',damper:'减震球',gimbal:'云台相机'};
 const $=id=>document.getElementById(id);
 
 /* ===== WorkBuddy 云服务（免密钥 LLM；仅线上域名可用，本地自动回退规则引擎） ===== */
@@ -675,16 +725,16 @@ function rbox(w,h,d,r,mat,x,y,z,parent){
 function sphere(rx,ry,rz,mat,x,y,z,parent,seg=20){const g=new THREE.SphereGeometry(1,seg,Math.max(8,seg>>1));g.scale(rx,ry,rz);const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
 function torus(r,tube,mat,x,y,z,parent){const m=new THREE.Mesh(new THREE.TorusGeometry(r,tube,8,24),mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
 // 翼型桨叶: 根部窄、中段宽、桨尖收窄, 每片桨叶末端带橙色警示涂装
-function propBlade(R,mat,parent,phase,tipMat){
+function propBlade(R,mat,parent,phase,tipMat,root){
   const w=Math.max(.55,R*.19);
   const s=new THREE.Shape();
-  s.moveTo(0,-w*.24);s.quadraticCurveTo(R*.38,-w,R*.90,-w*.21);
+  s.moveTo(root,-w*.24);s.quadraticCurveTo(R*.38,-w,R*.90,-w*.21);
   s.quadraticCurveTo(R*1.02,-w*.05,R*1.02,0);
   s.quadraticCurveTo(R*1.02,w*.05,R*.90,w*.21);
-  s.quadraticCurveTo(R*.38,w,0,w*.24);s.lineTo(0,-w*.24);
+  s.quadraticCurveTo(R*.38,w,root,w*.24);s.lineTo(root,-w*.24);
   const g=new THREE.ExtrudeGeometry(s,{depth:.16,bevelEnabled:true,bevelSize:.05,bevelThickness:.04,bevelSegments:2,curveSegments:14});
   g.rotateX(-Math.PI/2);g.rotateY(phase||0);
-  const m=new THREE.Mesh(g,mat);m.castShadow=true;parent.add(m);
+  const m=new THREE.Mesh(g,mat);m.name='桨叶';m.castShadow=true;parent.add(m);
   if(tipMat){
     const t=new THREE.Shape();
     t.moveTo(R*.86,-w*.23);t.quadraticCurveTo(R*.95,-w*.17,R*1.02,-w*.05);
@@ -692,7 +742,14 @@ function propBlade(R,mat,parent,phase,tipMat){
     t.quadraticCurveTo(R*.95,w*.17,R*.86,w*.23);t.lineTo(R*.86,-w*.23);
     const tg=new THREE.ExtrudeGeometry(t,{depth:.2,bevelEnabled:true,bevelSize:.04,bevelThickness:.03,bevelSegments:1,curveSegments:8});
     tg.rotateX(-Math.PI/2);tg.rotateY(phase||0);
-    const tm=new THREE.Mesh(tg,tipMat);tm.castShadow=true;parent.add(tm);
+    const tm=new THREE.Mesh(tg,tipMat);tm.castShadow=true;parent.add(tm);tm.name='桨叶';
+    // 包含倒角、涂层在内的最远点与标称半径一致。
+    let extent=0;
+    for(const geom of [g,tg]){
+      const v=geom.attributes.position;
+      for(let i=0;i<v.count;i++)extent=Math.max(extent,Math.hypot(v.getX(i),v.getZ(i)));
+    }
+    for(const geom of [g,tg])geom.scale(R/extent,1,R/extent);
   }
   return m;
 }
@@ -717,14 +774,486 @@ function formOf(p){
   if(p.wheelbase<=260&&p.kv>=2100&&p.payload<=50)return 'fpv';
   return 'mini';
 }
-// 十字槽螺丝
-function screwAt(r,h,mat,x,y,z,parent){
-  const g=new THREE.Group();g.position.set(x,y,z);
-  cyl(r,h,mat,0,0,0,g,12);
-  box(r*1.45,.05,r*.2,matChip,0,h/2+.03,0,g);
-  box(r*.2,.05,r*1.45,matChip,0,h/2+.03,0,g);
-  parent.add(g);return g;
+// 规格字段依次为螺距、外大径上限、6g 外中径下/上限、6H 内中径下/上限、
+// 普通通孔、垫圈内径/外径/厚度、头径，单位 mm。
+const metric={
+  2:[.4,1.981,1.654,1.721,1.740,1.830,2.4,2.2,5,.3,3.8],
+  2.5:[.45,2.48,2.117,2.188,2.208,2.303,2.9,2.7,6,.5,4.5],
+  3:[.5,2.98,2.580,2.655,2.675,2.775,3.4,3.2,7,.5,5.5],
+  4:[.7,3.978,3.433,3.523,3.545,3.663,4.5,4.3,9,.8,7],
+  5:[.8,4.976,4.361,4.456,4.480,4.605,5.5,5.3,10,1,8.5],
+  6:[1,5.974,5.212,5.324,5.350,5.500,6.6,6.4,12,1.6,10],
+  8:[1.25,7.972,7.042,7.160,7.188,7.348,9,8.4,16,1.6,13]
+};
+const normalLength={2:[1,3],2.5:[1.3,3.8],3:[1.5,4.5],4:[2,6],5:[2.5,7.5],6:[3,9],8:[4,12]};
+// 设计值：规格、头下长、夹层厚度、有效孔深或螺母厚度
+const jointDefs={
+  隔柱:[2,7,4.5,6],机盖:[2,8,5.5,5],管臂卡箍:[2,8,4.2,2,'nut'],
+  折叠铰链:[3,20,14.1,3,'nut'],碳臂压板:[2,14,10,2.5,'nut'],
+  四轴电机座:[2,7,4,3.2],重载电机座:[2.5,9,5.5,3.2],
+  起落架:[2,8,5.4,5],承载横梁:[2,8,5.2,4],云台隔振板:[2,5,2,4],
+  云台耳轴:[2,5,2.4,5],吊具底板:[2,6,3,4],电池拉杆:[2.5,4.8,0,2.2,'shaft'],
+  桨毂轴端:[4,6,0,3.6,'shaft']
+};
+let assembly,scanResult,inspection;
+function part(group,name,spec,n=1,unit='件'){
+  const key=JSON.stringify([group,name,spec,unit]);
+  const item=assembly.items.get(key)||{group,name,spec,unit,n:0};
+  item.n+=n;assembly.items.set(key,item);
 }
+function joint(name,override={}){
+  const [d,len,grip,depth,kind='tap']=jointDefs[name];
+  const j={name,d,len,grip,depth,kind,...override};
+  const [pitch,,,,,,,wi,wo,wt]=metric[j.d];
+  Object.assign(j,{pitch,mate:j.d,matePitch:pitch});
+  const key=JSON.stringify(j),entry=assembly.joints.get(key)||{...j,n:0};
+  entry.n++;assembly.joints.set(key,entry);
+  const spec='M'+j.d+' × '+pitch;
+  if(j.kind!=='shaft')part(name,'内六角螺钉',spec+' × '+j.len+' mm · 6g');
+  if(j.kind!=='tap')part(name,'六角螺母',spec+' · 6H');
+  part(name,'平垫圈','M'+j.d+' · '+[wi,wo,wt].join(' × ')+' mm');
+  return j;
+}
+// 回转截面，真实内孔和双边倒角
+function ringAt(g,x,y,z,ri,ro,h,mat,n=24){
+  const t=h/2,b=Math.min(h*.14,(ro-ri)*.16);
+  const profile=[[ri,-t+b],[ri+b,-t],[ro-b,-t],[ro,-t+b],[ro,t-b],[ro-b,t],[ri+b,t],[ri,t-b],[ri,-t+b]];
+  const mesh=new THREE.Mesh(new THREE.LatheGeometry(profile.map(v=>new THREE.Vector2(...v)),n),mat);
+  mesh.position.set(x,y,z);g.add(mesh);return mesh;
+}
+function endPlate(g,y,r,h,holes,bore,mat,hex=false){
+  const s=new THREE.Shape();s.absarc(0,0,r,0,Math.PI*2,false);
+  for(const [x,z] of holes){
+    const hole=new THREE.Path();
+    if(hex){
+      for(let i=0;i<=6;i++){
+        const a=-i*Math.PI/3;hole[i?'lineTo':'moveTo'](bore*Math.cos(a),bore*Math.sin(a));
+      }
+    }else hole.absarc(x,-z,bore,0,Math.PI*2,true);
+    s.holes.push(hole);
+  }
+  const geo=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:hex?9:18});
+  const m=new THREE.Mesh(geo.rotateX(-Math.PI/2),mat);m.position.y=y;g.add(m);return m;
+}
+function bolt(parent,x,y,z,key,axis='up',override={}){
+  const j=joint(key,override),[pitch,,,,,,,wi,wo,wt,hd]=metric[j.d];
+  const g=groupAt(x,y,z,parent);g.name=key+' M'+j.d+'×'+j.len;
+  if(axis==='down')g.rotation.x=Math.PI;
+  if(axis==='side')g.rotation.x=Math.sign(z)*Math.PI/2;
+  const washer=ringAt(g,0,wt/20,0,wi/20,wo/20,wt/10,matMotor);
+  const screw=groupAt(0,wt/10,0,g);
+  endPlate(screw,0,hd/20,j.d/10,[[0,0]],hd/38,matScrew,true);
+  cyl(hd/22,j.d/26,matHub,0,j.d/52,0,screw);
+  cyl(j.d/20,j.len/10,matMotorDark,0,-j.len/20,0,screw);
+  if(key.includes('电机座')){
+    for(let i=0;i<6;i++)ringAt(screw,0,(-j.len+(i+.5)*pitch)/10,0,j.d/20-.004,j.d/20+.002,pitch/25,matScrew,12);
+  }
+  mark(washer,'screw',[0,1,0],.065);mark(screw,'screw',[0,1,0],.23);
+  if(j.kind==='nut')ringAt(g,0,-(j.grip+j.depth/2)/10,0,j.d*.058,j.d*.12,j.depth/10,matMotor,6);
+}
+function rod(g,a,b,r,mat){
+  const v=new THREE.Vector3(...a),w=new THREE.Vector3(...b);
+  const m=cyl(r,v.distanceTo(w),mat,...v.clone().lerp(w,.5).toArray(),g);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),w.sub(v).normalize());
+}
+// 特写与校核均复用主机的同一套几何与装配基准。
+function focusPoint(key,group,offset,dist,dir,label){
+  assembly.points.set(key,{group,offset,dist,dir,label});
+}
+function inspect(key){
+  const pt=assembly.points.get(key);if(!pt)return;
+  if(!inspection){
+    stopDemo();if(state.route.active)stopRoute();
+    inspection={pos:camera.position.clone(),target:controls.target.clone(),e:state.explode,angles:propMeshes.map(o=>o.rotation.y)};
+    document.body.classList.add('inspecting');
+  }
+  inspection.key=key;
+  propMeshes.forEach(pg=>{
+    pg.rotation.y=Math.PI/state.params.blades;
+    pg.children.forEach(m=>{if(m.name==='桨叶')m.visible=key==='motor';});
+  });
+  state.explode=key==='battery'&&formOf(state.params)==='mini' ? .8 : 0;
+  applyExplode();frameDetail();
+}
+function frameDetail(){
+  if(!inspection)return;
+  const k=inspection.key,{group,offset,dist,dir,label}=assembly.points.get(k);
+  const e=state.explode,aim=group.localToWorld(new THREE.Vector3(...offset));
+  aim.addScaledVector(new THREE.Vector3(0,1,0).applyQuaternion(drone.quaternion),e*(k==='motor'?5:k==='mount'?-1:0));
+  controls.target.copy(aim);
+  camera.position.copy(aim).addScaledVector(new THREE.Vector3(...dir).normalize().applyQuaternion(drone.quaternion),
+    (dist+e*(k==='motor'?22:k==='mount'?4:2))*Math.max(1,.82/camera.aspect));
+  camera.lookAt(aim);controls.update();
+  $('detailText').textContent=label;$('detailSplit').textContent=e>.02?'合拢':'展开';
+  for(const b of document.querySelectorAll('[data-focus]'))b.classList.toggle('on',b.dataset.focus===k);
+}
+function endDetail(){
+  if(!inspection)return;
+  const old=inspection;inspection=null;
+  propMeshes.forEach((pg,i)=>{
+    pg.rotation.y=old.angles[i];
+    pg.children.forEach(m=>{if(m.name==='桨叶')m.visible=true;});
+  });
+  document.body.classList.remove('inspecting');
+  state.explode=old.e;applyExplode();camera.position.copy(old.pos);controls.target.copy(old.target);controls.update();
+}
+$('detailOpen').onclick=()=>inspect('motor');
+$('detailClose').onclick=endDetail;
+$('detailSplit').onclick=()=>{state.explode=state.explode>.02?0:.62;applyExplode();frameDetail();};
+for(const b of document.querySelectorAll('[data-focus]'))b.onclick=()=>inspect(b.dataset.focus);
+addEventListener('keydown',e=>{if(e.code==='Escape')endDetail();});
+// 在整机坐标系下取装配原位，不受视角、飞行姿态、桨叶动画、爆炸位移影响。
+function solidList(){
+  const out=[];
+  function visit(o,parent,part,rotor,owner,station){
+    const blade=propMeshes.indexOf(o);
+    const pose=new THREE.Matrix4().compose(o.userData.home||o.position,
+      blade>=0?new THREE.Quaternion():o.quaternion,o.scale);
+    const matrix=new THREE.Matrix4().multiplyMatrices(parent,pose);
+    part=o.userData.part||part;
+    station=o.userData.station||station;
+    if(blade>=0)rotor=blade;
+    if(o.userData.shaftIndex!=null)rotor=o.userData.shaftIndex;
+    if(o.name)owner=o.name;
+    if(o.isMesh){
+      const geo=o.geometry;
+      if(!geo.boundingBox)geo.computeBoundingBox();
+      const box=geo.boundingBox.clone().applyMatrix4(matrix);
+      const title=(station?'臂'+station+' / ':'')+(owner||PART_NAMES[part]||'结构件');
+      out.push({geo,matrix,box,part,rotor,blade:o.name==='桨叶',id:out.length+1,title});
+    }
+    for(const c of o.children)visit(c,matrix,part,rotor,owner,station);
+  }
+  visit(body,new THREE.Matrix4(),'frame',-1,'',0);
+  return out;
+}
+function meshTree(s){
+  if(s.tree)return s.tree;
+  const pos=s.geo.attributes.position,idx=s.geo.index,tri=[];
+  const v=Array.from({length:pos.count},(_,k)=>new THREE.Vector3().fromBufferAttribute(pos,k).applyMatrix4(s.matrix));
+  const at=k=>v[idx?idx.getX(k):k];
+  for(let i=0;i<(idx?idx.count:v.length);i+=3){
+    const a=at(i),b=at(i+1),c=at(i+2);
+    tri.push({a,b,c,box:new THREE.Box3().setFromPoints([a,b,c])});
+  }
+  function build(items){
+    const box=new THREE.Box3();for(const t of items)box.union(t.box);
+    if(items.length<=8)return {items,box};
+    const d=box.getSize(new THREE.Vector3()),k=d.x>d.y&&d.x>d.z?'x':d.y>d.z?'y':'z';
+    items.sort((a,b)=>a.box.min[k]-b.box.min[k]);
+    const mid=items.length>>1;
+    return {box,l:build(items.slice(0,mid)),r:build(items.slice(mid))};
+  }
+  return s.tree=build(tri);
+}
+const rayTest=new THREE.Ray(),hitTest=new THREE.Vector3();
+function pierces(a,b,t){
+  rayTest.origin.copy(a);rayTest.direction.subVectors(b,a);
+  const len=rayTest.direction.length();if(len<1e-7)return false;
+  rayTest.direction.divideScalar(len);
+  if(!rayTest.intersectTriangle(t.a,t.b,t.c,false,hitTest))return false;
+  const d=a.distanceTo(hitTest);return d>1e-6&&d<len-1e-6;
+}
+function cut(t,u){return pierces(t.a,t.b,u)||pierces(t.b,t.c,u)||pierces(t.c,t.a,u);}
+function crosses(a,b){
+  if(!a.box.intersectsBox(b.box))return false;
+  if(!a.items)return crosses(a.l,b)||crosses(a.r,b);
+  if(!b.items)return crosses(a,b.l)||crosses(a,b.r);
+  for(const x of a.items)for(const y of b.items){
+    if(x.box.intersectsBox(y.box)&&(cut(x,y)||cut(y,x)))return true;
+  }
+  return false;
+}
+// 斜射线奇偶检验，补查未穿越表面而内含的封闭体。
+function inside(a,b){
+  if(!a.box.containsBox(b.box))return false;
+  const origin=new THREE.Vector3().fromBufferAttribute(b.geo.attributes.position,0).applyMatrix4(b.matrix);
+  const hits=[];
+  rayTest.origin.copy(origin);rayTest.direction.set(.711,.321,.667).normalize();
+  function cast(node){
+    if(!rayTest.intersectsBox(node.box))return;
+    if(!node.items){cast(node.l);cast(node.r);return;}
+    for(const t of node.items)if(rayTest.intersectTriangle(t.a,t.b,t.c,false,hitTest)){
+      const d=hitTest.distanceTo(origin);
+      if(d>1e-6&&!hits.some(h=>Math.abs(h-d)<1e-6))hits.push(d);
+    }
+  }
+  cast(meshTree(a));return hits.length%2===1;
+}
+function inspectSolids(solids){
+  const rows=[],pairIds=new Map(),ordered=solids.slice().sort((a,b)=>a.box.min.x-b.box.min.x);
+  let candidates=0;
+  for(let i=0;i<ordered.length;i++){
+    const a=ordered[i];
+    for(let j=i+1;j<ordered.length;j++){
+      const b=ordered[j];if(b.box.min.x>a.box.max.x)break;
+      if(!a.box.intersectsBox(b.box))continue;
+      const overlap=a.box.clone().intersect(b.box);
+      const d=overlap.getSize(new THREE.Vector3());
+      if(Math.min(d.x,d.y,d.z)<1e-6)continue;
+      candidates++;
+      const kind=crosses(meshTree(a),meshTree(b))?'表面相交':inside(a,b)||inside(b,a)?'疑似内含':'';
+      if(!kind)continue;
+      const xyz=overlap.getCenter(new THREE.Vector3()).multiplyScalar(10).toArray().map(v=>v.toFixed(1));
+      const group=a.part===b.part?'同类构件':a.part==='screw'||b.part==='screw'?'紧固接触':'跨部件';
+      rows.push([group,a.title+' #'+a.id,b.title+' #'+b.id,kind,xyz.join(' / ')]);
+      pairIds.set(rows[rows.length-1],[a.id,b.id]);
+    }
+  }
+  rows.sort((a,b)=>Number(b[0]==='跨部件')-Number(a[0]==='跨部件'));
+  return {count:solids.length,candidates,rows,pairIds,solids:solids.map(({geo,matrix,box})=>({geo,matrix,box}))};
+}
+function sweep(solids,tol){
+  const disks=propMeshes.map((pg,i)=>{
+    const disk={x:0,z:0,r:0,lo:Infinity,hi:-Infinity};
+    for(const s of solids.filter(m=>m.blade&&m.rotor===i)){
+      const origin=new THREE.Vector3().setFromMatrixPosition(s.matrix),p=s.geo.attributes.position;
+      disk.x=origin.x;disk.z=origin.z;
+      const v=new THREE.Vector3();
+      for(let k=0;k<p.count;k++){
+        v.fromBufferAttribute(p,k).applyMatrix4(s.matrix);
+        disk.r=Math.max(disk.r,Math.hypot(v.x-disk.x,v.z-disk.z));
+        disk.lo=Math.min(disk.lo,v.y);disk.hi=Math.max(disk.hi,v.y);
+      }
+    }
+    return disk;
+  });
+  const pairs=[],risks=[];
+  disks.forEach((a,i)=>{
+    disks.slice(i+1).forEach((b,k)=>{
+      const gap=(Math.hypot(a.x-b.x,a.z-b.z)-a.r-b.r)*10,min=gap-4*tol;
+      pairs.push([i+1,i+k+2,gap.toFixed(3),min.toFixed(3),min>0?'有间隙':'干涉风险']);
+    });
+    for(const s of solids){
+      if(s.rotor===i||s.blade)continue;
+      const {min,max}=s.box,pad=2*tol/10;
+      if(max.y<a.lo-pad||min.y>a.hi+pad)continue;
+      const dx=Math.max(0,min.x-a.x,a.x-max.x),dz=Math.max(0,min.z-a.z,a.z-max.z);
+      if(Math.hypot(dx,dz)<=a.r+pad)risks.push([i+1,s.title+' #'+s.id]);
+    }
+  });
+  return {pairs,risks};
+}
+// 只借用原网格几何，使用扫描时的矩阵。局部视窗仅在操作时重绘。
+let preview;
+function previewPair(i){
+  const host=$('pairView');
+  if(!preview){
+    const r=new THREE.WebGLRenderer({alpha:true,antialias:true});
+    const view=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.01,1500);
+    const orbit=new OrbitControls(cam,r.domElement);
+    orbit.addEventListener('change',()=>r.render(view,cam));
+    const lamp=new THREE.DirectionalLight(0xffffff,2);lamp.position.set(8,6,3);
+    view.add(lamp,new THREE.HemisphereLight(0xffffff,0xcdd5e3,1.7));
+    const parts=new THREE.Group();view.add(parts);
+    const materials=[0x1664bf,0xf57919].map(color=>new THREE.MeshPhongMaterial({
+      color,side:THREE.DoubleSide,transparent:true,opacity:.77,depthWrite:false
+    }));
+    preview={r,view,cam,orbit,parts,materials};
+    r.domElement.style.cssText='width:100%;height:245px;display:block;cursor:grab';
+  }
+  const {r,view,cam,orbit,parts,materials}=preview;
+  const row=scanResult.rows[i],both=scanResult.pairIds.get(row).map(id=>scanResult.solids[id-1]);
+  host.replaceChildren(r.domElement);parts.clear();
+  $('pairLabel').textContent='蓝色 '+row[1]+'　/　橙色 '+row[2]+'　· 拖动旋转，滚轮缩放';
+  const bounds=new THREE.Box3();
+  both.forEach((s,k)=>{
+    const m=new THREE.Mesh(s.geo,materials[k]);m.applyMatrix4(s.matrix);parts.add(m);bounds.union(s.box);
+  });
+  const w=host.clientWidth,h=245;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  bounds.getCenter(orbit.target);
+  cam.position.copy(orbit.target).addScaledVector(new THREE.Vector3(1,.75,.68).normalize(),
+    bounds.getSize(new THREE.Vector3()).length()*1.72/Math.min(1,cam.aspect));
+  orbit.update();r.render(view,cam);
+}
+function setupPairs(panel){
+  const {rows}=scanResult;
+  if(!rows.length)return;
+  const details=panel.querySelector('details'),body=panel.querySelector('tbody');
+  const controls=document.createElement('div');
+  controls.innerHTML='<p id="pairLabel">点击任意一行的定位按钮，查看这两个零件。</p><div id="pairView"></div>';
+  details.querySelector('summary').after(controls);
+  const head=document.createElement('th');head.textContent='三维复核';
+  panel.querySelector('thead tr').prepend(head);
+  [...body.rows].forEach((tr,i)=>{
+    const button=document.createElement('button');button.textContent='定位';
+    button.onclick=()=>{previewPair(i);$('pairView').scrollIntoView({block:'center'});};
+    tr.insertCell(0).append(button);
+  });
+  for(const name of ['全部',...new Set(rows.map(x=>x[0]))]){
+    const button=document.createElement('button');
+    button.textContent=name+' '+rows.filter(x=>name==='全部'||x[0]===name).length;
+    button.onclick=()=>{
+      [...body.rows].forEach((tr,i)=>tr.hidden=name!=='全部'&&rows[i][0]!==name);
+      for(const b of controls.querySelectorAll('button'))b.classList.toggle('on',b===button);
+      $('pairView').replaceChildren();$('pairLabel').textContent='点击定位查看两个零件。';
+      body.closest('.checkTable').scrollTop=0;
+    };
+    controls.append(button);
+  }
+}
+// 来料试配独立于设计选型，不改三维模型或 BOM。
+function prepareMate(){
+  const joints=[...assembly.joints.values()],sel=$('jointChoice');
+  sel.replaceChildren(...joints.map((j,i)=>new Option(j.name+' · M'+j.d+' × '+j.pitch,i)));
+  function reset(){
+    const j=joints[sel.selectedIndex];
+    $('testD').value=j.d;$('testP').value=j.pitch;
+    $('testDepth').value=Number(j.depth.toFixed(3));
+    $('testLen').value=Number(j.len.toFixed(3));
+    checkMate();
+  }
+  sel.onchange=reset;reset();
+}
+function checkMate(){
+  const j=[...assembly.joints.values()][$('jointChoice').selectedIndex],out=$('mateResult');
+  if(!j)return;
+  if(!$('checkInputs').checkValidity()||!$('mateInputs').checkValidity()){
+    out.textContent='请检查公差和试配尺寸。';return;
+  }
+  const mate=$('testD').valueAsNumber,matePitch=$('testP').valueAsNumber;
+  const result=checkJoint({...j,mate,matePitch,depth:$('testDepth').valueAsNumber,len:$('testLen').valueAsNumber},optsCheck());
+  out.textContent=(result.issues.join('、')||'假设内满足')+'。'+
+    (j.d===mate&&j.pitch===matePitch?'最短旋合 '+Math.max(0,result.engage).toFixed(2)+' mm，'+
+    (result.nut?'最小露出 ':'最小底隙 ')+result.margin.toFixed(2)+' mm。':'请核对内外螺纹公称直径与螺距。');
+}
+$('mateInputs').oninput=checkMate;
+$('mateInputs').onsubmit=e=>e.preventDefault();
+// 螺纹中径按 ISO 965-2:2024 表 1、2 的正常旋合长度组。
+// 采用最坏情况尺寸链，夹层总厚、螺钉长度、螺母厚或可用牙深分别取公差。
+function checkJoint(j,opt){
+  const [pitch,maxD,lo,hi,,,hole,wi,wo,t]=metric[j.d];
+  const mate=metric[j.mate],nut=j.kind!=='tap';
+  const radial=((j.kind==='shaft'?wi:hole-opt.hole)-maxD)/2-(j.kind==='shaft'?0:opt.offset);
+  const pitchGap=mate?mate[4]-hi:-Infinity;
+  const pitchMax=mate?mate[5]-lo:NaN;
+  const err=opt.stack*(j.grip?2:1)+(t<.8?.05:t<1.6?.10:.20);
+  const penetration=j.len-j.grip-t;
+  const usable=j.depth-opt.stack,engage=Math.min(penetration-err,usable);
+  const margin=nut?penetration-err-j.depth-opt.stack:usable-penetration-err;
+  const issues=[];
+  if(!mate||j.mate!==j.d||j.matePitch!==pitch||pitchGap<=0)issues.push('螺纹不匹配');
+  if(radial<=0)issues.push('通孔余量不足');
+  if(wi<=maxD)issues.push('垫圈卡滞');
+  if(engage<opt.ratio*j.d)issues.push('旋合不足');
+  if(margin<(nut?pitch:0))issues.push(nut?'露牙不足':'可能顶底');
+  if(j.edge!=null&&j.edge-opt.offset-Math.max(wo,hole+opt.hole)/2<=0)issues.push('垫圈越界');
+  const limits=normalLength[j.d];
+  if(engage<=limits[0]||Math.min(penetration+err,j.depth+opt.stack)>limits[1])issues.push('旋合组待核');
+  return {pitchGap,pitchMax,radial,engage,margin,issues,nut,hole:j.kind==='shaft'?'垫圈 '+wi:hole};
+}
+function bend(arm,force,E,allow,tol){
+  const L=arm.L+tol,b=arm.b-tol,h=arm.h-tol,inner=arm.inner+tol;
+  const I=arm.shape==='圆管'?Math.PI*(h**4-inner**4)/64:
+    arm.shape==='椭圆'?Math.PI*b*h**3/64:b*h**3/12;
+  if(!(h>0&&b>0&&I>0&&E>0&&allow>0))return null;
+  const M=force*L,sigma=M*h/(2*I),deflection=force*L**3/(3*E*1000*I);
+  return {force,L,I,M,sigma,deflection,reserve:allow/sigma};
+}
+function table(headers,rows){
+  const cells=(arr,k)=>'<tr>'+arr.map(v=>'<'+k+'>'+escHTML(String(v))+'</'+k+'>').join('')+'</tr>';
+  return '<div class="checkTable"><table><thead>'+cells(headers,'th')+'</thead><tbody>'+
+    rows.map(r=>cells(r,'td')).join('')+'</tbody></table></div>';
+}
+const bomHeaders=['序号','安装位置','名称','规格 / 设计尺寸','数量','单位'];
+function bomRows(){
+  return [...assembly.items.values()].map((r,i)=>[i+1,r.group,r.name,r.spec,r.n,r.unit]);
+}
+function saveCsv(name,rows){
+  const csv=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n');
+  downloadText(name+'.csv','\ufeff'+csv,'text/csv;charset=utf-8');
+}
+const scanHeaders=['归类','零件 A','零件 B','候选类型','包围盒重叠区中心 X / Y / Z (mm)'];
+const checkFields=[
+ ['hole','通孔直径 ± mm',.05,0,1],['offset','相对孔位偏差 mm',.08,0,2],
+ ['stack','单项长度 ± mm',.05,0,1],['ratio','最小旋合 / d',.8,.1,3],
+ ['tol','单项尺寸或定位 ± mm',.1,0,1],['factor','悬停载荷倍数',2,.1,10],
+ ['E','等效弹性模量 GPa',70,.1,500],['allow','许用弯应力 MPa',80,.1,3000]
+];
+function optsCheck(){
+  return Object.fromEntries(checkFields.map(([k])=>[k,$('ec_'+k).valueAsNumber]));
+}
+function engineering(opt){
+  const p=state.params,m=state.m,a=assembly.arm;
+  const rows=[],thread=[],warnings=[];
+  for(const j of assembly.joints.values()){
+    const c=checkJoint(j,opt),msg=c.issues.join('、')||'假设内满足';
+    if(c.issues.length)warnings.push(j.name+' · '+msg);
+    rows.push([j.name+' ×'+j.n,'M'+j.d+'×'+j.pitch,(j.kind==='shaft'?'轴端 ':'')+Number(j.len.toFixed(3))+' / '+j.grip.toFixed(2)+' / '+j.depth.toFixed(2),c.hole,c.radial.toFixed(3),c.engage.toFixed(2),(c.nut?'露出 ':'底隙 ')+c.margin.toFixed(2),msg]);
+    const t=metric[j.d];
+    if(!thread.some(r=>r[0]==='M'+j.d))thread.push(['M'+j.d,t[0],t[2]+' – '+t[3],t[4]+' – '+t[5],c.pitchGap.toFixed(3)+' – '+c.pitchMax.toFixed(3)]);
+  }
+  const stress=[],F=m.weight/p.n_motors;
+  for(const [name,f] of [['悬停需求',F],['指定载荷',opt.factor*F],['满推力',m.tMax/p.n_motors]]){
+    const r=bend(a,f,opt.E,opt.allow,opt.tol);
+    if(!r){stress.push([name,'截面无效']);warnings.push('截面无效');continue;}
+    const flags=[];
+    if(f>m.tMax/p.n_motors+1e-8)flags.push('超可用推力');
+    if(r.reserve<1)flags.push('超许用应力');
+    if(r.deflection>r.L*.05)flags.push('复核大挠度');
+    if(flags.length)warnings.push(name+' · '+flags.join('、'));
+    stress.push([name,f.toFixed(2),r.M.toFixed(1),r.I.toFixed(2),r.sigma.toFixed(2),r.deflection.toFixed(4),r.reserve.toFixed(2),flags.join('、')||'假设内满足']);
+  }
+  const swept=sweep(solidList(),opt.tol);
+  if(swept.pairs.some(r=>r[4]==='干涉风险'))warnings.push('桨叶扫掠间距不足');
+  if(swept.risks.length)warnings.push('桨盘与固定件包围盒接近');
+  if(p.payload>0&&!state.parts.payload)warnings.push('自定义载荷缺外形，需补充装配模型');
+  return {rows,thread,stress,swept,warnings};
+}
+function renderCheck(){
+  const valid=$('checkInputs').checkValidity();
+  $('runScan').disabled=!valid;
+  if(!valid){$('checkSummary').textContent='输入无效，校核已暂停。';$('checkOut').textContent='请在提示范围内填写所有计算参数。';return;}
+  const o=optsCheck(),r=engineering(o),a=assembly.arm;
+  $('checkOut').innerHTML='<h3>01　公差与螺纹配合</h3>'+
+    '<p>设计假设，单位 mm。按最小孔、最大外径和相对偏心计算径向余量。螺长、夹层总厚、有效孔深或螺母厚度各取一次长度公差。螺母要求至少露出一牙。轴端按垫圈内径计算，不计偏心。</p>'+
+    table(['位置 / 数量','规格','长度 / 夹厚 / 有效深度','通孔 Ø','径向余量','最短旋合','最小余量','判定'],r.rows)+
+    '<details><summary>中径极限与参考依据</summary>'+table(['直径','螺距','外螺纹 6g','内螺纹 6H','中径差范围'],r.thread)+
+    '<p>ISO 965-2:2024 表 1、2 的正常旋合长度组。普通通孔参考 ISO 273，垫圈参考 ISO 7089。除电机座外，多数孔位只建了接口参数。装配前需按供应商图纸复核规格、旋向、有效牙深，并用量规检验。模型中的牙纹为示意。</p></details>'+
+    '<h3>02　机臂静力估算</h3><p>单臂等效悬臂梁，端部集中力。臂根至电机中心 '+a.L.toFixed(2)+' mm，'+a.desc+'。采用外形下限、内孔和长度上限。σ = FLh/(2I)，δ = FL³/(3EI)，裕量比 = 许用应力 / σ。</p>'+
+    table(['工况','力 N','弯矩 N·mm','I mm⁴','弯应力 MPa','挠度 mm','裕量比','判定'],r.stress)+
+    '<p>材料参数为可编辑示例。锥臂取最小截面等效，未计孔边集中、复材铺层、接头柔度、扭转、疲劳及冲击。此处为梁计算，未运行有限元。</p>'+
+    '<h3>03　旋翼扫掠与静态装配</h3><p>'+(state.params.n_motors===6?'六轴沿用项目的相邻电机间距公式，中心至电机为轴距参数 × 1.05 / (2√2)，与标称支臂长有差异。':'')+'以实际桨叶最外顶点计算半径。每副桨中心和半径各取一次最大偏差。扫掠圆柱与其他零件的包围盒重叠仅提示复核。</p>'+
+    table(['旋翼 A','旋翼 B','名义间隙 mm','最小间隙 mm','判定'],r.swept.pairs)+
+    (r.swept.risks.length?table(['旋翼','扫掠包围盒候选'],r.swept.risks):'<p>未发现扫掠圆柱与外部件包围盒重叠。</p>')+
+    '<div id="meshOut"></div><h3>04　装配 BOM</h3><p>按当前模型统计，组件按套计数，螺纹件及配套垫圈分列。尺寸与孔深为设计选值，采购前须复核。质量沿用原模型估算，未逐件称量。</p>'+table(bomHeaders,bomRows());
+  $('checkSummary').textContent=(r.warnings.join(' ｜ ')||'参数初筛未发现超限')+'。静态装配需单独查看候选记录。';
+  showScan();
+}
+function showScan(){
+  const panel=$('meshOut');if(!panel)return;
+  $('saveMesh').disabled=!scanResult;
+  if(!scanResult){panel.textContent='尚未执行静态网格检查。点击上方“全机干涉扫描”。';return;}
+  const {count,candidates,rows}=scanResult;
+  panel.innerHTML='<p>合拢状态共 '+count+' 个实体网格，覆盖 '+(count*(count-1)/2)+' 对，包围盒筛出 '+candidates+' 对，三角面相交或疑似内含 '+rows.length+' 对。含紧固、嵌装及同件组合，逐项复核后才能判断真实干涉。共面、开口网格及运动过程可能漏检。</p>'+
+    '<details><summary>查看候选明细（坐标原点为机身中心）</summary>'+table(scanHeaders,rows)+'</details>';
+  setupPairs(panel);
+}
+$('checkInputs').innerHTML=checkFields.map(([k,name,v,min,max])=>'<label>'+name+'<input required type="number" step="any" min="'+min+'" max="'+max+'" id="ec_'+k+'" value="'+v+'"></label>').join('');
+$('checkInputs').oninput=()=>{renderCheck();checkMate();};
+$('checkInputs').onsubmit=e=>e.preventDefault();
+$('openCheck').onclick=()=>{
+  if(compare.active)exitCompare();
+  endDetail();stopDemo();
+  $('engDialog').showModal();prepareMate();renderCheck();$('engDialog').scrollTop=0;
+};
+$('stageCheck').onclick=()=>$('openCheck').click();
+$('quickBom').onclick=()=>$('saveBom').click();
+$('closeCheck').onclick=()=>$('engDialog').close();
+$('engDialog').addEventListener('keydown',e=>e.stopPropagation());
+$('saveBom').onclick=()=>saveCsv('UAV-BOM-'+state.params.wheelbase+'mm',[bomHeaders,...bomRows()]);
+$('saveMesh').onclick=()=>{if(scanResult)saveCsv('UAV-interference',[scanHeaders,...scanResult.rows]);};
+$('runScan').onclick=async()=>{
+  const btn=$('runScan');btn.disabled=true;btn.textContent='正在检查…';
+  try{
+    await new Promise(r=>setTimeout(r,45));
+    scanResult=inspectSolids(solidList());
+    showScan();$('meshOut')?.scrollIntoView({block:'center'});
+  }catch(e){
+    scanResult=null;$('saveMesh').disabled=true;$('checkSummary').textContent='扫描中断，请重新检查。'+e.message;
+  }finally{btn.disabled=false;btn.textContent='全机干涉扫描';}
+};
+
 // 导线: 沿路径生成圆管
 function wire(pts,mat,parent,r=.2){
   const cv=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p[0],p[1],p[2])));
@@ -754,7 +1283,7 @@ function applyExplode(){
   explodeParts.forEach(o=>{
     const u=o.userData;
     o.position.copy(u.home).addScaledVector(u.dir,e*10*u.k);
-    if(o.isSprite)o.visible=e>.02;
+    if(o.isSprite)o.visible=!inspection&&e>.02;
   });
   const b=$('explodeBadge');
   if(b){b.textContent=e>.02?'已展开':'已关闭';b.className='badge'+(e>.02?'':' off');}
@@ -766,6 +1295,9 @@ function applyExplode(){
 
 function groupAt(x,y,z,parent){const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g;}
 function buildDroneInto(p,parts,target,opts={}){
+  const previousAssembly=assembly;
+  if(!opts.compare){endDetail();scanResult=null;preview?.parts.clear();}
+  assembly={items:new Map(),joints:new Map(),points:new Map(),arm:null};
   const cmp=!!opts.compare, S=1/10;   // cmp=true: 对比展示机, 不污染主机体动画/爆炸/相机
   // 重建前先清空旧机体: 否则每次调参都会把整机(含桨叶)再叠一遍,
   // 旧桨叶停在当时的转角、新桨叶从 0° 开始, 看上去就像 3 片变 6 片。
@@ -794,10 +1326,10 @@ function buildDroneInto(p,parts,target,opts={}){
     // 重载吊运机: 方正中央舱 + 顶部平台与散热百叶 + 前视传感器
     rbox(BL*.62,3.4,BW*.64,.45,matShell,0,.3,0,shellG);
     rbox(BL*.74,.55,BW*.74,.28,matFrame2,0,2.25,0,shellG);
-    for(let k=0;k<4;k++)box(.26,.16,BW*.40,matHub,-BL*.22+k*BL*.14,2.55,0,shellG);
+    for(let k=0;k<4;k++)box(.26,.16,BW*.40,matHub,-BL*.22+k*BL*.14,2.705,0,shellG);
     sphere(BW*.17,.9,BW*.21,matHub,BL*.34,-.25,0,shellG);         // 前视云台舱
-    sphere(.45,.45,.3,matGlass,BL*.44,-.25,0,shellG);
-    for(const s of [-1,1])sphere(.38,.38,.38,matLED,BL*.30,1.3,s*BW*.38,shellG);
+    cyl(.65,1.1,matGlass,BL*.51,-.25,0,shellG).rotation.z=Math.PI/2;
+    for(const s of [-1,1])sphere(.38,.38,.38,matLED,BL*.30,1.3,s*BW*.32,shellG);
   }else{
     // 折叠航拍机: 流线楔形一体壳 + 同色顶盖 + 圆润机头 + 前视双目 + 机头航灯
     aeroShell(BL,BW,3.6,matShell,0,0,0,shellG);
@@ -808,6 +1340,24 @@ function buildDroneInto(p,parts,target,opts={}){
       const r=torus(.56,.09,matMotor,BL*.53,.55,s*BW*.20,shellG);r.rotation.y=Math.PI/2;
     }
     sphere(.36,.36,.36,matLED,BL*.56,-.1,0,shellG);               // 机头航灯
+  }
+  if(form==='fpv'){
+    part('机身','双头内螺纹隔柱','M2 × 0.4 · 6H · 长 15.2 mm',4);
+    for(const a of [-1,1])for(const b of [-1,1]){
+      const x=a*BL*.365,z=b*BW*.32;
+      cyl(.21,1.52,matMotor,x,.6,z,shellG);
+      bolt(shellG,x,1.83,z,'隔柱');bolt(shellG,x,-.63,z,'隔柱','down');
+    }
+  }else{
+    const hh=form==='heavy'?2.665:2.45;
+    for(const a of [-1,1])for(const b of [-1,1]){
+      const x=form==='heavy'?a*BL*.275:BL*(-.14+a*.166);
+      bolt(shellG,x,hh,b*BW*(form==='heavy'?.26:.15),'机盖');
+    }
+  }
+  for(const sign of [-1,1]){
+    box(.95,.065,.21,matPropTip,BL*(form==='heavy'?.276:form==='fpv'?.305:.055),
+      form==='heavy'?2.69:form==='fpv'?1.885:2.475,sign*.29,shellG).rotation.y=sign*.7;
   }
   mark(shellG,'shell',[0,1,0],.8);
 
@@ -828,150 +1378,245 @@ function buildDroneInto(p,parts,target,opts={}){
 
   // ③ 电池: 航拍机内嵌机身 / 穿越机顶部绑带 / 重载机机身下方挂电池
   //    高度以机壳底部为基准贴合, 避免悬空断层(机身加高后旧写死的 -2.8 已不贴合)
-  const bx=arm*(batt==='s6p'?.82:.72), stacks=batt==='s6p'?2:1;
-  // 机壳底部世界高度(近似, 用于挂载件贴合)
-  const shellBottom=form==='heavy'?.5-3.4/2:form==='fpv'?-.15-.45/2:.2-3.6/2;
-  const bh=form==='mini'?1.7:2.2;
-  // fpv 电池绑在机背上方; mini 电池嵌入机壳内部; heavy 电池紧贴机壳底部
-  const batY=form==='fpv'?3.1:form==='mini'?shellBottom+bh*.35:shellBottom-bh*.5;
-  const batG=groupAt(form==='fpv'?-BL*.14:0,batY,0,target);
+  const bx=arm*(batt==='s6p'?.82:.72),stacks=batt==='s6p'?2:1;
+  const shellBottom=-1.6;
+  const bh=form==='mini'?(stacks===2?.84:1.62):2.2;
+  const batY=form==='fpv'?2.04+bh*.5+(stacks-1)*(bh+.25):form==='mini'?shellBottom+.65+bh*.5+(stacks-1)*(bh+.25):-1.46-bh*.5;
+  const batG=groupAt(form==='fpv'?-BL*.10:0,batY,0,target);
+  const packW=arm*.53,low=-(stacks-1)*(bh+.25)-bh*.5;
+  part('机身','外壳及底架',({fpv:'双碳板',mini:'流线壳',heavy:'承载平台'})[form]+' · 轴距 '+p.wheelbase+' mm',1,'套');
+  part('机身','电池包',p.voltage+' V / '+p.capacity+' mAh · '+(stacks===2?'双层':'单层'),1,'套');
+  part('机身',form==='fpv'?'电池绑带及带扣':'电池托架',form==='fpv'?'双道':'四点固定',1,'套');
+  part('机身','飞控组件','含 IMU、GPS',1,'套');
   for(let s=0;s<stacks;s++){
-    rbox(bx,bh,arm*.58,.36,matBattery,0,-s*(bh+.25),0,batG);
-    box(bx*.5,.28,arm*.60,matLED,0,-s*(bh+.25),0,batG);      // 电量指示条
-    if(form==='fpv')box(bx*1.06,.18,arm*.64,matHub,0,0,0,batG); // 顶部绑带
+    const y=-s*(bh+.25);
+    rbox(bx,bh,packW,.26,matBattery,0,y,0,batG);
+    box(bx*.26,.16,.08,matLED,0,y,packW*.5,batG);
+    if(s)box(bx*.8,.25,packW*.8,matHub,0,y+bh*.5+.125,0,batG);
   }
-  mark(batG,'battery',[form==='fpv'?0:-0.8,form==='fpv'?1:-1,0],1.1);
+  if(form==='fpv'){
+    for(const sign of [-1,1]){
+      const x=sign*bx*.28;
+      box(.67,.13,packW+.24,matHub,x,bh*.5+.135,0,batG);
+      for(const s of [-1,1])box(.67,bh*.5+.35-low,.14,matHub,x,(bh*.5+low-.05)/2,s*(packW*.5+.05),batG);
+      box(.87,.55,.19,matMotor,x,0,packW*.5+.13,batG);
+      box(.55,.24,.06,matChip,x,0,packW*.5+.24,batG);
+    }
+  }else{
+    box(bx+.4,.22,packW+1.32,matFrame,0,low-.18,0,batG);
+    for(const dx of [-1,1])for(const dz of [-1,1]){
+      const x=dx*bx*.38,z=dz*(packW*.5+.34),high=bh*.5+.48;
+      const end=low-.29-joint('电池拉杆').len/10;
+      part('电池托架','拉杆','M2.5 × 0.45 · 6g · 总长 '+((high-end)*10).toFixed(1)+' mm');
+      cyl(.125,high-end,matMotor,x,(high+end)/2,z,batG);
+      ringAt(batG,x,low-.315,z,.135,.3,.05,matScrew);
+      ringAt(batG,x,low-.45,z,.145,.29,.22,matMotorDark,6);
+    }
+  }
+  if(form==='mini')mark(batG,'battery',[-1,0,0],arm*.13);
+  else mark(batG,'battery',form==='fpv'?[0,1,0]:[-1,-.32,0],form==='fpv'?1.1:arm*.105);
 
   // ④ 电子设备: 飞控板 + IMU + GPS
-  const elecG=groupAt(0,form==='fpv'?1.9:1.0,0,target);
+  const elecG=groupAt(0,form==='fpv'?.82:1.1,0,target);
   rbox(arm*.46,.35,arm*.42,.12,matPCB,0,0,0,elecG);
   box(arm*.15,.25,arm*.15,matChip,0,.3,0,elecG);          // 主控芯片
   box(arm*.09,.2,arm*.09,matChip,arm*.15,.28,arm*.1,elecG); // IMU 陀螺仪
   rbox(arm*.2,.3,arm*.2,.1,matChip,-arm*.16,.33,0,elecG);  // GPS 模块
   mark(elecG,'electronics',[0,1,0],1.7);
 
-  // ⑤ 每个动力位: 按机型区分机臂截面与电机外形 + 轴承 + 十字螺丝 + 电调 + 翼型桨
-  const positions=[];
-  if(p.n_motors===4){positions.push([R,R],[-R,R],[-R,-R],[R,-R]);}
-  else{for(let i=0;i<6;i++){const a=Math.PI*2*i/6;positions.push([Math.cos(a)*R*1.05,Math.sin(a)*R*1.05]);}}
-  positions.forEach(([x,z])=>{
-    const len=Math.hypot(x,z);
-    const armG=groupAt(x/2,-.1,z/2,target);
-    if(form==='fpv'){
-      // 碳纤维扁臂 + 加强筋
-      rbox(len,.72,1.45,.15,matChip,0,0,0,armG);
-      rbox(len*.5,.3,.9,.1,matFrame2,0,.45,0,armG);
-    }else if(form==='mini'){
-      // 扁锥形折叠臂 + 折叠铰链轴
-      const ag=new THREE.CylinderGeometry(.55,1.15,len,10);ag.rotateZ(Math.PI/2);ag.scale(1,.68,1);
-      const am=new THREE.Mesh(ag,matFrame2);am.castShadow=true;armG.add(am);
-      cyl(.95,1.25,matHub,-len*.28,.1,0,armG,12);
-    }else{
-      // 重载粗管臂 + 电机端卡箍
-      const ag=new THREE.CylinderGeometry(1.1,1.85,len,10);ag.rotateZ(Math.PI/2);
-      const am=new THREE.Mesh(ag,matFrame2);am.castShadow=true;armG.add(am);
-      const clamp=cyl(1.95,.8,matMotorDark,len*.36,0,0,armG,12);clamp.rotation.z=Math.PI/2;
-    }
-    armG.rotation.y=-Math.atan2(z,x);mark(armG,'frame',[x,0,z],.55);
-
-    const mr=propR*(form==='heavy'?.20:form==='fpv'?.17:.16)*(motor==='power'?1.12:motor==='heavy'?1.08:1);
-    const mh=(form==='heavy'?4.4:form==='fpv'?3.2:2.6)+(motor==='power'?.8:motor==='heavy'?.5:0);
-    const motG=groupAt(x,1.6,z,target);
-    cyl(mr*1.08,.55,matMotorDark,0,-mh/2,0,motG,16);                     // 底座法兰
-    cyl(mr,mh,matMotor,0,0,0,motG,16);                                     // 电机钟罩
-    for(let k=0;k<3;k++)torus(mr*1.02,.1,matMotorDark,0,-mh/2+.6+k*(mh-1)/2,0,motG); // 散热环
-    cyl(mr*.88,.32,matMotorDark,0,mh/2+.12,0,motG,16);                    // 顶盖
-    const shaftH=Math.max(1.0,4.0-mh/2);
-    cyl(.34,shaftH,matMotorDark,0,mh/2+shaftH/2,0,motG,12);               // 输出轴顶到桨毂 (世界 y=5.6)
-    mark(motG,'motor',[x,.35,z],.85);
-
-    const topY=1.6+mh/2;
-    const bearG=groupAt(x,topY+.35,z,target);
-    const br=torus(mr*.52,.45,matBearing,0,0,0,bearG);br.rotation.x=Math.PI/2;
-    mark(bearG,'bearing',[x,1,z],1.5);
-
-    const screwG=groupAt(x,topY+.55,z,target);
-    for(let k=0;k<4;k++){const a=k*Math.PI/2+Math.PI/4;screwAt(.5,.6,matScrew,Math.cos(a)*mr*.8,0,Math.sin(a)*mr*.8,screwG);}
-    mark(screwG,'screw',[x,1.2,z],1.7);
-
-    const escG=groupAt(x*.72,.2,z*.72,target);
-    rbox(1.4,.5,1,.14,matChip,0,0,0,escG);
-    mark(escG,'esc',[x*.6,-.3,z*.6],1.4);
-    // 相线从电调沿机臂贴着走到电机底座, 两端都落在实体上(旧版终点指向空中会看到红棒悬空)
-    // 独立登记为 wire 零件, 展开时随电调一起抽出, 在图例中有独立色标
-    const wireG=groupAt(0,0,0,target);
-    const mhLocal=(form==='heavy'?4.4:form==='fpv'?3.2:2.6)+(motor==='power'?.8:motor==='heavy'?.5:0);
-    wire([[x*.72,.2,z*.72],[x*.86,.55,z*.86],[x,1.6-mhLocal/2,z]],matWire,wireG,.13);
-    mark(wireG,'wire',[x*.6,-.3,z*.6],1.5);
-
-    const blades=new THREE.Group();blades.position.set(x,5.6,z);
-    for(let b=0;b<p.blades;b++)propBlade(propR,matProp,blades,b*Math.PI*2/p.blades,matPropTip);
-    // 桨毂: 夹住所有桨叶根部, 中心与电机输出轴顶端相接
-    cyl(propR*.13,.9,matHub,0,.2,0,blades,16);
-    cyl(propR*.13,.12,matMotorDark,0,.66,0,blades,16);      // 毂上压盖
-    cyl(.34,.5,matScrew,0,.92,0,blades,12);                 // 锁紧螺帽
-    target.add(blades);if(!cmp)propMeshes.push(blades);else if(opts.props)opts.props.push(blades);mark(blades,'prop',[x,1,z],1.1);
-  });
-
-  // ⑥ 起落架: 航拍机低矮滑橇 / 穿越机小支脚 / 重载机高腿横撑+吊钩
-  //    顶部同样贴合机壳底, 消除"零件悬在空中"的断层
-  const lgY=form==='heavy'?shellBottom-2.4:form==='fpv'?shellBottom+.025:shellBottom-.9;
-  const lgG=groupAt(0,lgY,0,target);
-  if(form==='heavy'){
-    for(const s of [-1,1]){
-      const z=s*arm*.40;
-      const l=cyl(.42,6.0,matFrame2,0,-.6,z,lgG);l.rotation.x=s*.10;
-      rbox(arm*.85,.5,.8,.15,matChip,0,-3.6,z,lgG);
-      cyl(.72,.5,matChip,0,-3.95,z,lgG);
-    }
-    box(.6,.6,arm*.84,matFrame2,0,-2.1,0,lgG);              // 横撑(吊运承力梁)
-  }else if(form==='fpv'){
-    for(const sx of [-1,1])for(const sz of [-1,1])cyl(.26,1.3,matHub,sx*BL*.34,-.7,sz*BW*.34,lgG,8);
-  }else{
-    for(const s of [-1,1]){
-      const z=s*BW*.40;
-      rbox(arm*.72,.4,.55,.12,matHub,BL*.18,-1.1,z,lgG);    // 滑橇
-      cyl(.22,2.0,matFrame2,BL*.04,-.1,z,lgG);              // 支腿
-    }
-  }
-  mark(lgG,'landing',[0,-1,0],1.3);
-
-  // ⑦ 任务载荷: 云台相机(球+镜头+减震球) / 货运舱
-  if(load==='cam'){
-    const camG=groupAt(form==='mini'?BL*.28:0,form==='fpv'?-4.4:-5.4,0,target);
-    // 云台相机球收紧到 arm*.15(旧 arm*.22 几乎盖住机身), 镜头/环按球径等比缩小
-    const cr=arm*.15;
-    sphere(cr,cr*.9,cr,matShell,0,0,0,camG);
-    const lens=cyl(cr*.46,cr*.7,matGlass,0,0,cr*.92,camG);lens.rotation.x=Math.PI/2;
-    torus(cr*.55,.09,matMotor,0,0,cr,camG);
-    mark(camG,'gimbal',[0,-1,0],1.4);
-    // 减震球贴在球壳上沿四角(旧版悬在球外), 独立登记为 damper 零件, 展开时与云台分离可见
-    const dr=cr*.72, dy=cr*.55;
-    const dampG=groupAt(0,0,0,target);
-    for(const dx of [-1,1])for(const dz of [-1,1])
-      sphere(.26,.26,.26,matPropTip,camG.position.x+dx*dr,camG.position.y+dy,dz*dr,dampG);
-    mark(dampG,'damper',[0,-1,.3],1.9);
-  }else if(load==='cargo'){
-    const s=Math.min(arm*.6,4+p.payload/300);
-    const heavy=form==='heavy';
-    // 货舱挂在起落架横梁下方。重载机用完整吊具(吊杆+吊环+四角吊索), 不再让货舱浮空
-    const cgY=lgY+(heavy?-6.6:-2.4);
-    const cg=groupAt(0,cgY,0,target);
-    rbox(s,s*.7,s,.3,matPayload,0,0,0,cg);
-    for(const sx of [-1,1])box(s*1.05,.5,.6,matHub,sx*s*.3,0,0,cg);
+  // 四轴按 X 形布局，六轴在机头两侧对称排布，半径与气动模型一致。
+  const heavy=form==='heavy',mini=form==='mini',fpv=form==='fpv',N=p.n_motors;
+  const len=N===4?arm:R*1.05,root=len*(heavy?.745:mini?.555:.45);
+  const width=Math.min(heavy?1.12:mini?.81:.72,len*.073);
+  const mr=Math.min(len*.19,Math.max(.95,propR*(heavy?.20:mini?.16:.17)*(motor==='power'?1.12:motor==='heavy'?1.08:1)));
+  const mh=(heavy?4.4:mini?2.6:3.2)+(motor==='power'?.8:motor==='heavy'?.5:0);
+  const pad=mr*1.17,reach=len-pad*.72-root,plateY=heavy?-.64:-.4,plateH=heavy?.55:.4;
+  const mount=heavy?'重载电机座':'四轴电机座',md=jointDefs[mount][0];
+  const b=width*(mini?13.2:20),h=heavy?b:mini?b*.56:6.4;
+  const inner=heavy?b*.78:0,shape=heavy?'圆管':mini?'椭圆':'矩形';
+  const desc=shape+(heavy?' Ø'+b.toFixed(2)+' / Ø'+inner.toFixed(2):' '+b.toFixed(2)+' × '+h.toFixed(2))+' mm';
+  assembly.arm={shape,b,h,inner,L:(len-root)*10,desc};
+  part('机架','机臂',desc+' · 中心至轴 '+(len*10).toFixed(1)+' mm · 根至轴 '+assembly.arm.L.toFixed(1)+' mm',N);
+  part('机架',heavy?'管臂卡箍':mini?'铰链及衬套':'上、下压板','配套加工',N*(heavy?2:1),'套');
+  part('动力','电机法兰座','厚 '+plateH*10+' mm · 4 × Ø'+metric[md][6]+' · 分度圆 Ø'+(mr*15.6).toFixed(2)+' mm',N);
+  part('动力','电机本体',p.kv+' KV',N);
+  part('动力','轴承及定位套','随电机配套',N,'套');
+  part('动力','桨毂与压盖','配套加工',N,'套');
+  part('动力','电调与相线','随电机配套',N,'套');
+  for(const hand of ['CW','CCW'])part('动力','螺旋桨',p.prop_d+' × '+p.prop_pitch+' in · '+p.blades+' 叶 · '+hand,N/2);
+  for(let index=0;index<N;index++){
+    const a=Math.PI*2*(index+.5)/N;
+    const carrier=mark(groupAt(0,0,0,target),'frame',[Math.cos(a),0,Math.sin(a)],.68);
+    carrier.rotation.y=-a;carrier.userData.station=index+1;
+    const ag=groupAt(root,0,0,carrier);
     if(heavy){
-      const rigG=groupAt(0,0,0,target);          // 吊具独立成组, 登记为爆炸件, 展开时与货舱分离可见
-      const beamY=lgY-2.1;                       // 横撑世界高度
-      const topY=cgY+s*.35;                      // 货舱顶面
-      const ringY=(beamY+topY)/2;                // 吊环居中
-      cyl(.3,ringY-beamY,matMotor,0,(beamY+ringY)/2,0,rigG,10);    // 吊杆接横撑
-      torus(.55,.18,matMotor,0,ringY,0,rigG);                     // 吊环
-      for(const sx of [-1,1])for(const sz of [-1,1])              // 四角吊索连到货舱
-        wire([[0,ringY-.2,0],[sx*s*.32,topY+.7,sz*s*.32],[sx*s*.42,topY,sz*s*.42]],matMotor,rigG,.14);
-      mark(rigG,'rigging',[0,-1,0],1.2);
+      ringAt(ag,reach/2,-.22,0,width*.78,width,reach,matChip).rotation.z=Math.PI/2;
+      for(const u of [0,reach]){
+        ringAt(ag,u,-.22,0,width,width*1.18,width*1.2,matMotorDark).rotation.z=Math.PI/2;
+        for(const s of [-1,1]){
+          for(const y of [-.345,-.095])box(width*1.2,.17,width*.72,matFrame2,u,y,s*width*1.36,ag);
+          bolt(ag,u,-.01,s*width*1.45,'管臂卡箍');
+        }
+      }
+      box(len*.225,.55,width*2,matFrame,-len*.1125,-.35,0,ag);
+    }else if(mini){
+      const geo=new THREE.CylinderGeometry(width,width*.66,reach,20);
+      geo.rotateZ(Math.PI/2);geo.scale(1,.56,1);
+      const armMesh=new THREE.Mesh(geo,matFrame2);armMesh.position.x=reach/2;ag.add(armMesh);
+      for(const sign of [-1,1]){
+        const ear=groupAt(0,sign*width*.72,0,ag);
+        ringAt(ear,0,0,0,width*.32,width*1.17,width*.30,matFrame);
+        box(width*2,width*.30,width*1.72,matFrame,-width*1.2,0,0,ear);
+      }
+      ringAt(ag,0,0,0,width*.29,width*1.02,width*1.14,matMotorDark);
+      ringAt(ag,0,0,0,.17,width*.32,width*1.8,matBearing);
+      bolt(ag,0,width*.9,0,'折叠铰链','up',{grip:17.7*width,len:width<.68?16:20});
+    }else{
+      box(reach+1.3,.64,width*2,matChip,(reach-1.3)/2,0,0,ag);
+      for(const s of [-1,1])box(2.6,.18,width*2.2,matFrame2,.05,s*.41,0,ag);
+      for(const u of [-.65,.82])bolt(ag,u,.5,0,'碳臂压板');
     }
-    mark(cg,'payload',[0,-1,0],1.6);
+    const unit=groupAt(len,0,0,carrier);
+    const holes=Array.from({length:4},(_,k)=>[Math.cos((k+.5)*Math.PI/2)*mr*.78,Math.sin((k+.5)*Math.PI/2)*mr*.78]);
+    endPlate(unit,plateY,pad,plateH,holes,metric[md][6]/20,matFrame);
+    const deck=plateY+plateH;
+    const mg=mark(groupAt(0,deck,0,unit),'motor',[0,1,0],.32);
+    endPlate(mg,0,mr*1.04,.32,holes,md/20,matMotorDark);
+    for(const [u,v] of holes)bolt(unit,u,plateY,v,mount,'down',{edge:(pad-.78*mr)*10});
+    const height=Math.min(4.52,1.6+mh/2)-deck,plane=5.6-deck;
+    cyl(mr*.84,.44,matBearing,0,.53,0,mg,32);
+    cyl(mr,height-.88,matMotor,0,(height+.50)/2,0,mg,40);
+    for(const y of [.74,height-.48,height-.24])ringAt(mg,0,y,0,mr*.98,mr*1.026,.11,matMotorDark);
+    ringAt(mg,0,height-.08,0,mr*.83,mr,.22,matMotorDark);
+    cyl(mr*.84,.08,matChip,0,height-.18,0,mg,32);
+    const d=mr>=2.1?8:mr>=1.6?6:mr>=1.24?5:4;
+    const sr=d/20,wt=metric[d][9]/10,nutH=d*.09,shaftEnd=.43+wt+nutH+metric[d][0]*.19;
+    joint('桨毂轴端',{d,len:(shaftEnd-.43)*10,depth:nutH*10});
+    part('动力','输出轴','M'+d+' × '+metric[d][0]+' · 6g，旋向待核');
+    for(let k=0;k<8;k++){
+      const spoke=groupAt(0,height-.05,0,mg);spoke.rotation.y=k*Math.PI/4;
+      box(mr*.54,.19,mr*.13,matMotor,mr*.61,0,0,spoke);
+    }
+    const bearing=mark(groupAt(0,height+.20,0,mg),'bearing',[0,1,0],.22);
+    ringAt(bearing,0,0,0,sr,mr*.235,.3,matScrew);
+    ringAt(bearing,0,0,0,mr*.39,mr*.48,.3,matMotor);
+    for(let i=0;i<12;i++){
+      const t=i*Math.PI/6,r=mr*.076;
+      sphere(r,r,r,matBearing,mr*.313*Math.cos(t),0,mr*.313*Math.sin(t),bearing,10);
+    }
+    const shaft=cyl(sr,plane+shaftEnd-height+.14,matMotorDark,0,(height-.14+plane+shaftEnd)/2,0,mg,24);
+    shaft.userData.shaftIndex=index;shaft.name='输出轴';
+    const sleeve=mark(groupAt(0,height+.35,0,mg),'bearing',[0,1,0],.35);
+    const sleeveH=plane-.24-height-.35;
+    ringAt(sleeve,0,sleeveH/2,0,sr,mr*.29,sleeveH,matMotor);
+    const blades=mark(groupAt(0,plane,0,mg),'prop',[0,1,0],.60);
+    for(let k=0;k<p.blades;k++)propBlade(propR,matProp,blades,k*Math.PI*2/p.blades,matPropTip,sr+.105);
+    ringAt(blades,0,.035,0,sr,mr*.62,.55,matHub);
+    const cap=mark(groupAt(0,.37,0,blades),'prop',[0,1,0],.12);
+    ringAt(cap,0,0,0,sr,mr*.56,.12,matMotorDark);
+    const shim=mark(groupAt(0,.43+wt/2,0,blades),'screw',[0,1,0],.20);
+    ringAt(shim,0,0,0,metric[d][7]/20,metric[d][8]/20,wt,matScrew);
+    const nut=mark(groupAt(0,.43+wt+nutH/2,0,blades),'screw',[0,1,0],.29);
+    ringAt(nut,0,0,0,sr*1.16,sr*2,nutH,matMotor,6);
+    (cmp?opts.props:propMeshes)?.push(blades);
+    const esc=mark(groupAt(reach*.51,-width*.68-.2,0,ag),'esc',[0,-1,0],.46);
+    box(Math.min(1.5,reach*.48),.42,width*1.25,matChip,0,0,0,esc);
+    const cable=mark(groupAt(0,0,0,ag),'wire',[0,-1,0],.46);
+    wire([[reach*.51,esc.position.y,0],[reach*.8,-width-.4,.16],[len-root-mr*.42,plateY,0]],matWire,cable,.075);
+    if(!index){
+      focusPoint('motor',unit,[0,2.7,0],Math.max(12,mr*6.5),[1,.55,.56],'电机钟罩 · 滚珠轴承 · 定位套筒 · 桨毂锁母 M'+d);
+      focusPoint('mount',unit,[0,plateY,0],pad*3.85,[.65,-1,.42],'电机座 · 四孔法兰 · 平垫圈 · M'+md+' × '+jointDefs[mount][1]+' mm 内六角螺钉');
+      focusPoint('arm',ag,[.15,0,0],width*9,heavy?[-.21,1.15,1]:[.7,1,1],heavy?'管臂 · 套筒卡箍 · 对称夹耳':mini?'折叠臂 · 双叉耳 · 衬套与铰链销':'碳纤维臂 · 双孔压板 · 防转螺钉');
+    }
   }
+  const belly=heavy?batY-(stacks-1)*(bh+.25)-bh/2:fpv?-1.4:shellBottom;
+  const lg=mark(groupAt(0,0,0,target),'landing',[0,-1,0],1.15);
+  const railZ=heavy?arm*.39:BW*.39,railX=heavy?BL*.23:BL*.20;
+  const crossY=heavy?belly-.55:belly;
+  const size=Math.min(arm*.56,4+p.payload/300),cr=Math.min(3,arm*.135);
+  const drop=load==='cam'?cr*1.92+1.42:load==='cargo'?size*.7+3.6:0;
+  const floorY=crossY-Math.max(heavy?4.9:fpv?1:2,drop+.5);
+  part('起落架','支腿与固定座','含脚垫',4,'套');
+  if(!fpv)part('起落架','滑橇及固定套',heavy?'高脚':'低脚',2,'套');
+  for(const sign of [-1,1]){
+    const z=sign*railZ;
+    if(!fpv)cyl(heavy?.34:.18,railX*2.9,matMotorDark,0,floorY,z,lg,24).rotation.z=Math.PI/2;
+    for(const side of [-1,1]){
+      const x=side*railX,base=heavy?-1.52:fpv?-1.78:belly-.22;
+      const innerZ=heavy?sign*arm*.325:sign*BW*.30;
+      const mount=groupAt(x,base,innerZ,lg);
+      box(1.55,.36,heavy?1.75:1.05,matMotorDark,0,0,0,mount);
+      box(1.48,.18,heavy?1.68:.98,matHub,0,.255,0,mount);
+      cyl(heavy?.43:.25,.25,matMotor,0,-.26,0,mount);
+      for(const dx of [-.55,.55])bolt(mount,dx,-.18,0,'起落架','down');
+      const footX=x*1.12;
+      rod(lg,[x,base,innerZ],[footX,floorY,z],heavy?.34:.165,matFrame2);
+      if(heavy){
+        const ratio=(crossY-base)/(floorY-base);
+        const point=[x+(footX-x)*ratio,crossY,innerZ+(z-innerZ)*ratio];
+        rod(lg,[x,crossY,0],point,.24,matFrame);
+        cyl(.48,.58,matMotorDark,...point,lg);
+      }
+      if(!fpv)ringAt(lg,footX,floorY,z,heavy?.34:.18,heavy?.49:.28,.74,matMotor).rotation.z=Math.PI/2;
+      cyl(heavy?.48:.29,.24,matHub,footX,floorY-(heavy?.46:fpv?.025:.26),z,lg);
+      if(side===1&&sign===1)focusPoint('leg',lg,[x,base-.4,innerZ],7,[.55,-.76,1],'支腿安装座 · 双螺钉压紧 · 斜撑与防滑脚垫');
+    }
+  }
+  if(heavy){
+    part('起落架','承载横梁及斜撑','重载',1,'套');
+    box(railX*2+.58,.52,.65,matMotorDark,0,crossY,0,lg);
+    for(const side of [-1,1])bolt(lg,side*railX,crossY-.26,0,'承载横梁','down');
+  }
+  if(load==='cam'){
+    part('挂载','相机与云台支架','含上下板、耳轴',1,'套');part('挂载','隔振件','云台四角',4);
+    const mountX=mini?BL*.25:0;
+    const cam=mark(groupAt(mountX,crossY,0,target),'gimbal',[0,-1,0],1.7);
+    const damp=mark(groupAt(mountX,crossY,0,target),'damper',[0,-1,0],1.42);
+    const cy=-1.08-cr*.94;
+    for(const [group,y] of [[damp,-.09],[cam,-.83]])box(cr*1.85,.2,cr*2.44,matMotorDark,0,y,0,group);
+    for(const dx of [-1,1])for(const dz of [-1,1]){
+      const u=dx*cr*.65,v=dz*cr*.87;
+      cyl(.215,.55,matHub,u,-.46,v,damp);
+      for(const y of [-.26,-.66])cyl(.29,.14,matPropTip,u,y,v,damp);
+      bolt(cam,u,-.93,v,'云台隔振板','down');
+    }
+    for(const sign of [-1,1]){
+      const z=sign*cr*1.09;
+      box(cr*.46,-cy-.81,.24,matFrame2,0,(cy-.81)/2,z,cam);
+      cyl(cr*.27,cr*.38,matMotorDark,0,cy,z,cam).rotation.x=Math.PI/2;
+      bolt(cam,0,cy,z+sign*cr*.19,'云台耳轴','side');
+    }
+    sphere(cr,cr*.9,cr,matShell,0,cy,0,cam);
+    cyl(cr*.45,cr*.65,matGlass,cr*.99,cy,0,cam,32).rotation.z=Math.PI/2;
+    ringAt(cam,cr*1.16,cy,0,cr*.45,cr*.56,cr*.31,matMotorDark).rotation.z=Math.PI/2;
+    focusPoint('load',cam,[0,cy+.6,0],cr*5.8,[1,-.18,.85],'双层云台板 · 四点隔振 · 俯仰耳轴与镜头座');
+  }else if(load==='cargo'){
+    part('挂载','货舱及绑带',p.payload+' g',1,'套');part('挂载','吊环及吊耳','四点吊装',1,'套');part('挂载','吊索','等长',4);
+    const rig=mark(groupAt(0,crossY,0,target),'rigging',[0,-1,0],1.4);
+    const topY=crossY-3.5;
+    const cg=mark(groupAt(0,topY-size*.35,0,target),'payload',[0,-1,0],1.95);
+    box(size,size*.7,size,matPayload,0,0,0,cg);
+    box(1.8,.3,1.2,matMotor,0,-.25,0,rig);
+    for(const dx of [-.65,.65])bolt(rig,dx,-.4,0,'吊具底板','down');
+    cyl(.19,.7,matMotor,0,-.71,0,rig);torus(.44,.13,matMotor,0,-1.4,0,rig);
+    for(const dx of [-1,1]){
+      const x=dx*size*.36;
+      for(const y of [-1,1])box(.44,.12,size+.12,matHub,x,y*size*.35,0,cg);
+      for(const dz of [-1,1]){
+        const z=dz*size*.4;
+        box(.44,size*.7,.12,matHub,x,0,dz*size*.5,cg);
+        torus(.19,.076,matMotor,x,size*.35+.19,z,cg);
+        rod(rig,[0,-1.84,0],[x,topY-crossY+.38,z],.068,matMotorDark);
+      }
+    }
+    focusPoint('load',rig,[0,-2.25,0],size*1.95,[1,-.3,1],'承载横梁 · 吊耳及吊环 · 四点吊索与环绕绑带');
+  }else if(p.payload>0)part('挂载','自定义载荷',p.payload+' g · 尺寸待补');
+  target.userData.groundClearance=(heavy?.58:fpv?.145:.40)-floorY;
+  focusPoint('battery',batG,[0,0,0],bx*1.85,fpv?[.4,.85,1]:[-.6,-.42,1],
+    fpv?'电池包 · 双道压带与侧扣':heavy?'电池托盘 · 拉杆与底部锁母':'内置电池 · 导向托架（展开后观察）');
+  if(!cmp)$('detailLoad').hidden=!assembly.points.has('load');
+  activeEx=null;
+  if(cmp)assembly=previousAssembly;
 
   if(!cmp){
     // 爆炸标签: 只在展开时显示, 沿不同高度与方位错开避免重叠
@@ -981,7 +1626,7 @@ function buildDroneInto(p,parts,target,opts={}){
     makeLabel('飞控/IMU',PART_COLORS.electronics,0,7,-arm*.4,[0,1,-.3],1.5);
     makeLabel('电机',PART_COLORS.motor,-R-5,4,R+5,[-1,.2,1],1.3);
     makeLabel('轴承',PART_COLORS.bearing,R+5,3,-R-5,[1,.2,-1],1.5);
-    makeLabel('螺丝',PART_COLORS.screw,R+7,-3,R+4,[1,-.4,1],1.7);
+    makeLabel('螺钉垫圈',PART_COLORS.screw,R+7,-3,R+4,[1,-.4,1],1.7);
     makeLabel('电调',PART_COLORS.esc,-R*.7,0,R*.9,[-1,-.2,1],1.2);
     makeLabel('相线',PART_COLORS.wire,-R-8,1,-R*.5,[-1,-.2,-1],1.6);
     makeLabel('螺旋桨',PART_COLORS.prop,R+5,12,R+5,[1,1,1],1.6);
@@ -1021,10 +1666,10 @@ function fitView(){
   const span=modelSpan();
   // 目标对准机体初始悬停高度(固定 28, 与 resetFlight 一致), 不依赖飞行实时 y,
   // 避免机体被压到画面下方被操控栏挡住
-  const ty=28;
+  const ty=28-span*.075;
   controls.target.set(0,ty,0);
   // 默认拉近约 1.5 倍, 机体一打开就占据更大画面, 不必每次手动放大
-  camera.position.set(span*.64,ty+span*.58,span*.82);
+  camera.position.set(span*.40,ty+span*.385,span*.62);
   camera.lookAt(controls.target);controls.update();
   lastFittedSpan=span;
 }
@@ -1062,7 +1707,7 @@ function applyVariant(g,k){
 }
 function updateExplodeLegend(){
   const legend=Object.entries(PART_COLORS).map(([k,c])=>`<span><i class="dot" style="background:${c}"></i>${PART_NAMES[k]}</span>`).join('　');
-  $('explodeLegend').innerHTML=legend+'<br>展开后可见内部小零件：<b style="color:var(--fg)">飞控/IMU、电调与相线、轴承、十字槽螺丝、云台与减震球、吊索具</b>等；拖滑块观察它们如何装回整机。';
+  $('explodeLegend').innerHTML=legend+'<br>展开后可见内部小零件：<b style="color:var(--fg)">飞控/IMU、电调与相线、滚珠轴承、内六角螺钉与平垫圈、云台与减震球、吊索具</b>等；拖滑块观察它们如何装回整机。';
 }
 function buildPartUI(){
   $('partGroups').innerHTML='';
@@ -1209,7 +1854,7 @@ function pickBody(e){
 }
 // 捕获阶段先于 OrbitControls 的冒泡监听, 命中机体时抢下这次按下
 canvas.addEventListener('pointerdown',e=>{
-  if(e.button!==0||compare.active||state.route.active)return;
+  if(inspection||e.button!==0||compare.active||state.route.active)return;
   if(!pickBody(e))return;                       // 空白处: 放行给相机旋转
   e.stopImmediatePropagation();                 // 同元素上抢下事件, 阻止 OrbitControls 起转
   takeOver();                                   // 中断演示/轴测试
@@ -1227,7 +1872,7 @@ canvas.addEventListener('pointermove',e=>{
   setNDC(e);ray.setFromCamera(ndc,camera);
   if(ray.ray.intersectPlane(drag.plane,drag.hit)){
     fly.x=Math.max(-140,Math.min(140,drag.hit.x+drag.grab.x));
-    fly.y=Math.max(.6,Math.min(160,drag.hit.y+drag.grab.y));
+    fly.y=Math.max(body.userData.groundClearance,Math.min(160,drag.hit.y+drag.grab.y));
     fly.z=Math.max(-140,Math.min(140,drag.hit.z+drag.grab.z));
     fly.vx=fly.vy=fly.vz=0;
     // 拖拽即时反馈: 不等下一帧
@@ -1246,7 +1891,7 @@ canvas.addEventListener('pointercancel',endDrag);
 addEventListener('blur',()=>{if(drag.active)endDrag({pointerId:drag.pointerId});});
 
 function stepFlight(dt){
-  const m=state.m;if(!m||!state.running)return;
+  const m=state.m;if(!m||!state.running||inspection)return;
   if(drag.active){
     // 拖拽中: 跳过物理积分(否则会被重力/油门覆盖位置), 只保留桨叶转动
     drone.position.set(fly.x,fly.y,fly.z);
@@ -1256,9 +1901,11 @@ function stepFlight(dt){
   const S=1/10;
   if(state.route.active&&state.route.playing){
     stepRoute(dt);
+  }else if(state.route.active){
+    fly.vx=fly.vy=fly.vz=0;
   }else if(!m.ok||fly.dead){
     // 无法起飞 / 电量耗尽: 缓降贴地
-    fly.y=Math.max(.6,fly.y-dt*12);fly.vx=fly.vy=fly.vz=0;
+    fly.y=Math.max(body.userData.groundClearance,fly.y-dt*12);fly.vx=fly.vy=fly.vz=0;
     fly.thr=0;fly.tp=fly.tr=0;
   }else{
     // 轴组合自动测试: 依次演示四组「多个方向同时输入」
@@ -1289,18 +1936,17 @@ function stepFlight(dt){
     const massKg=m.mass.total/1000;
     const aUp=(m.tMax*fly.thr-m.weight)/massKg;
     fly.vy+=aUp*dt;fly.vy*=Math.pow(.35,dt);      // 阻尼
-    // 水平加速度: pitch 沿机头(-z)推进, roll 产生侧向(+x)推进, 合成支持任意斜向
-    const agilityScale=.5+m.agility/200;
-    const ax= Math.sin(fly.yaw)*Math.sin(fly.pitch)*G*agilityScale
-             +Math.cos(fly.yaw)*Math.sin(fly.roll)*G*agilityScale;
-    const az=-Math.cos(fly.yaw)*Math.sin(fly.pitch)*G*agilityScale
-             +Math.sin(fly.yaw)*Math.sin(fly.roll)*G*agilityScale;
-    fly.vx+=ax*dt;fly.vz+=az*dt;
-    fly.vx*=Math.pow(.85,dt);fly.vz*=Math.pow(.85,dt);
+    // 机体 +X 向前、+Z 向右。动力与画面共用同一旋转。
+    syncPose();
+    thrustAxis.set(0,1,0).applyQuaternion(drone.quaternion);
+    const impulse=G*(.5+m.agility/200)*dt;
+    fly.vx+=thrustAxis.x*impulse;fly.vz+=thrustAxis.z*impulse;
+    const dragFactor=Math.exp(-dt*(!tgtP&&!tgtR?3.5:tgtY?1.9:.65));
+    fly.vx*=dragFactor;fly.vz*=dragFactor;
     // 水平推进放大到可观察尺度(场景单位 1=10mm), 保持垂直物理不变
     fly.x+=fly.vx*dt*S*12;fly.y+=fly.vy*dt*S;fly.z+=fly.vz*dt*S*12;
     fly.x=Math.max(-140,Math.min(140,fly.x));fly.z=Math.max(-140,Math.min(140,fly.z));
-    fly.y=Math.max(.6,Math.min(160,fly.y));
+    fly.y=Math.max(body.userData.groundClearance,Math.min(160,fly.y));
     // 电量: 悬停电流与容量决定放电, 归零则动力失效
     // 满电悬停时长(秒) = capacity/1000/current*3600, 实时倍率 = thr/hover
     const hoverSec=state.params.capacity/1000/m.current*3600*DISCHARGE;
@@ -1310,7 +1956,7 @@ function stepFlight(dt){
   }
   if(!m.ok)fly.bat=100;
   drone.position.set(fly.x,fly.y,fly.z);
-  drone.rotation.set(fly.pitch,fly.yaw,fly.roll,'YXZ');
+  syncPose();
   // 桨叶自转: 速度随油门
   propMeshes.forEach((pg,i)=>pg.rotation.y+=dt*(12+fly.thr*38)*(i%2?1:-1));
   // HUD
@@ -1339,10 +1985,12 @@ function stepFlight(dt){
     const h=$('flyHint');h.className='alert warn';h.textContent='电量耗尽，动力失效，无人机正在降落。点舞台下方的「复位充电」可重新开始飞行。';
   }
 }
+const thrustAxis=new THREE.Vector3();
+function syncPose(){drone.rotation.set(fly.roll,fly.yaw,-fly.pitch,'YZX');}
 function resetFlight(){
   fly.x=fly.z=fly.vx=fly.vy=fly.vz=0;fly.pitch=fly.roll=fly.yaw=0;
   fly.thr=0;fly.bat=100;fly.dead=false;fly._notified=false;
-  fly.y=28;   // 初始悬停在 2.8m, 打开页面即是飞行状态
+  fly.y=28;drone.position.set(0,fly.y,0);syncPose();   // 初始悬停在 2.8m, 打开页面即是飞行状态
   if(state.m&&state.m.ok){
     const h=$('flyHint');h.className='alert ok';h.textContent='已复位充电，重新悬停待命。';
   }
@@ -1370,6 +2018,7 @@ const DEMO_STEPS=[
 function demoCaption(){const s=DEMO_STEPS[demo.i];if(!s)return;
   $('demoN').textContent=(demo.i+1)+'/'+DEMO_STEPS.length;$('demoTxt').textContent=s.cap;}
 function startDemo(){
+  endDetail();
   if(demo.active){stopDemo();return;}
   demo.active=true;demo.i=0;demo.t=0;
   $('demoCap').style.display='flex';$('btnDemo').classList.add('on');$('btnDemo').textContent='■ 停止演示';
@@ -1468,6 +2117,7 @@ function renderCompareBoard(){
   $('cmpRows').innerHTML=cmpMetricRows(a,b);
 }
 function enterCompare(){
+  endDetail();
   if(compare.active)return;
   stopDemo();stopRoute();axisTest=null;axisKeys.clear();$('btnAxis').classList.remove('on');$('axisRow').style.display='none';
   compare.active=true;
@@ -1517,8 +2167,8 @@ function buildRoute(){
     const d=new THREE.Mesh(new THREE.SphereGeometry(i===0||i===ROUTE_PTS.length-1?1.5:1,12,8),new THREE.MeshBasicMaterial({color:c}));
     d.position.set(p[0],p[1],p[2]);d.visible=false;scene.add(d);return d;
   });
-  $('routeDesc').innerHTML='<ol class="route">'+ROUTE_PTS.map((p,i)=>
-    `<li>${i+1}. <b>${p[3]}</b> · 位置 (${p[0]/10}, ${p[1]/10}, ${p[2]/10}) m</li>`).join('')+'</ol>';
+  $('routeDesc').innerHTML='<ol class="route">'+ROUTE_PTS.map(p=>
+    `<li><b>${escHTML(p[3])}</b> · 位置 (${p[0]/10}, ${p[1]/10}, ${p[2]/10}) m</li>`).join('')+'</ol>';
 }
 function stepRoute(dt){
   const R=state.route;if(!R.curve)buildRoute();
@@ -1527,9 +2177,11 @@ function stepRoute(dt){
   fly.x=pos.x;fly.y=pos.y;fly.z=pos.z;
   fly.vx=tan.x*10;fly.vy=tan.y*10;fly.vz=tan.z*10;
   const horiz=Math.hypot(tan.x,tan.z)||1e-6;
-  fly.yaw=Math.atan2(-tan.x,-tan.z);                                   // 机头朝 -z, 对准航迹切线
-  fly.pitch=Math.max(-.3,Math.min(.3,Math.atan2(tan.y,horiz)*.45));    // 爬升抬头/下降低头
-  fly.roll=Math.max(-.26,Math.min(.26,-tan.x*.16));                    // 转弯侧倾
+  if(horiz>1e-4)fly.yaw=Math.atan2(-tan.z,tan.x);
+  fly.pitch=THREE.MathUtils.clamp(-Math.atan2(tan.y,horiz)*.45,-.3,.3);
+  const next=R.curve.getTangentAt(Math.min(1,R.t+.015));
+  fly.roll=THREE.MathUtils.clamp((tan.x*next.z-tan.z*next.x)*.85,-.26,.26);
+  drone.position.copy(pos);syncPose();
   fly.thr=state.m?Math.max(0,Math.min(1,state.m.hover+tan.y*.3)):.3;
   fly.bat=Math.max(0,fly.bat-dt/R.dur*12);
   const pct=Math.round(R.t*100);
@@ -1549,6 +2201,7 @@ function syncPauseUI(){
   $('pauseRow').style.display=state.running?'none':'block';
 }
 function startRoute(){
+  endDetail();
   const R=state.route;if(!R.curve)buildRoute();
   if(R.t>=1)R.t=0;
   R.active=true;R.playing=true;
@@ -1581,8 +2234,22 @@ function stopRoute(){
   fitView();
 }
 function toggleRoute(){state.route.active&&state.route.playing?pauseRoute():startRoute();}
-function takeOver(){if(compare.active)exitCompare();if(demo.active)stopDemo();if(state.route.active)stopRoute();}
-
+function takeOver(){
+  endDetail();if(compare.active)exitCompare();if(demo.active)stopDemo();
+  if(axisTest){axisTest=null;axisKeys.clear();$('btnAxis').classList.remove('on');}
+  if(state.route.active){
+    stopRoute();fly.vx=fly.vy=fly.vz=fly.pitch=fly.roll=0;
+    const offset=camera.position.clone().sub(controls.target);
+    controls.target.copy(drone.position);camera.position.copy(controls.target).add(offset);controls.update();
+  }
+}
+const noseScreen=new THREE.Vector3(),centerScreen=new THREE.Vector3();
+function updateNoseIndicator(){
+  if(inspection||compare.active)return;
+  camera.updateMatrixWorld();centerScreen.copy(drone.position).project(camera);
+  noseScreen.set(1,0,0).applyQuaternion(drone.quaternion).add(drone.position).project(camera).sub(centerScreen);
+  $('noseDir').style.transform='rotate('+Math.atan2(noseScreen.x*camera.aspect,noseScreen.y)+'rad)';
+}
 /* ============ 主循环 ============ */
 function resize(){
   const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -1594,7 +2261,8 @@ let last=0;
 function loop(ts){
   requestAnimationFrame(loop);resize();
   const dt=Math.min(.05,(ts-last)/1000||0);last=ts;
-  stepDemo(dt);stepFlight(dt);spinCompareProps(dt);controls.update();renderer.render(scene,camera);
+  if(!$('engDialog').open){stepDemo(dt);stepFlight(dt);spinCompareProps(dt);}
+  controls.update();updateNoseIndicator();renderer.render(scene,camera);
 }
 
 /* ============ 自主调控设计 UI ============ */
@@ -1979,11 +2647,12 @@ ul{margin:6px 0 6px 20px;padding:0}li{margin:3px 0}.tag{display:inline-block;bor
 <table><tr><th>参考机型</th><th>用途</th><th>轴距</th><th>桨径</th><th>电池</th><th>载荷</th><th>相似度</th></tr>
 ${REAL_REFS.map(r=>`<tr><td>${escHTML(r.name)}</td><td>${r.use}</td><td>${r.wheelbase} mm</td><td>${r.prop_d} in</td><td>${r.capacity} mAh</td><td>${r.payload} g</td><td>${refSimilarity(p,r)}%</td></tr>`).join('')}</table>
 ${adSec}${dgSec}${rtSec}
+<h2>机械装配清单 · 设计选型</h2>${table(bomHeaders,bomRows())}
 </body></html>`;
 }
 function downloadText(filename,text,mime){
   const blob=new Blob([text],{type:mime}),a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download=filename;a.click();URL.revokeObjectURL(a.href);
+  a.href=URL.createObjectURL(blob);a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
 }
 
 $('btnAiMode').onclick=()=>{
@@ -2037,7 +2706,7 @@ $('exportDoc').onclick=()=>{
 $('btnDiag').onclick=runDiagnose;
 $('btnRouteGen').onclick=()=>runRouteScene($('routeScene').value);
 $('btnRouteDefault').onclick=resetRouteDefault;
-$('resetView').onclick=()=>fitView();
+$('resetView').onclick=()=>{endDetail();fitView();};
 $('btnDemo').onclick=startDemo;
 $('btnCompare').onclick=toggleCompare;
 $('btnCmpExit').onclick=exitCompare;
@@ -2046,12 +2715,13 @@ $('btnPause').onclick=()=>{state.running=!state.running;syncPauseUI();};
 $('btnExplode').onclick=()=>{
   stopDemo();
   state.explode=state.explode>.02?0:.85;
-  applyExplode();
+  applyExplode();frameDetail();
 };
-$('explodeRange').oninput=e=>{stopDemo();state.explode=parseFloat(e.target.value)/100;applyExplode();};
+$('explodeRange').oninput=e=>{stopDemo();state.explode=parseFloat(e.target.value)/100;applyExplode();frameDetail();};
 $('btnRoute').onclick=()=>{stopDemo();toggleRoute();};$('btnRouteStage').onclick=()=>{stopDemo();toggleRoute();};
 $('btnRouteClear').onclick=()=>{stopDemo();stopRoute();resetFlight();};
 $('routeRange').oninput=e=>{
+  endDetail();
   stopDemo();
   const R=state.route;if(!R.curve)buildRoute();
   R.t=parseFloat(e.target.value)/100;R.playing=false;
