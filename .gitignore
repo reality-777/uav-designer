@@ -7,3 +7,7 @@ __pycache__/
 _local/
 _probe*
 _dom.txt
+output/
+*.miora
+docs/个人独立设计报告.md
+docs/个人独立设计报告.docx

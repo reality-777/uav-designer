@@ -334,8 +334,15 @@ body.inspecting :is(.hud,.hint,.ctrl,#btnUi),body:is(.hide-ui,.cmp-mode,.inspect
   <div id="checkOut"></div></div>
 </dialog>
 <script type="module">
-import * as THREE from 'three';
-import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+// 优先加载本地 Three.js 副本(教室断网可用), 失败时回退到 CDN
+let THREE, OrbitControls;
+try{
+  THREE=await import('./vendor/three.module.js');
+  ({OrbitControls}=await import('./vendor/OrbitControls.js'));
+}catch(_){
+  THREE=await import('three');
+  ({OrbitControls}=await import('three/addons/controls/OrbitControls.js'));
+}
 
 /* ============ 常量与参数表（与 core/ 逐式镜像） ============ */
 const RHO=1.225, G=9.81, RPM_LOAD=0.72, ETA_ELEC=0.72, CALIB=2.5, DISCHARGE=0.8;
